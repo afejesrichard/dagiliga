@@ -518,7 +518,7 @@ const WATCH = [
   ['https://www3.nhk.or.jp/nhkworld/en/tv/sumo/', 'NHK World', 'The official English coverage, also on smart TVs. Recordings and highlights in the evening.'],
   ['https://youtube.com/@knitamaya', 'Knitamaya on YouTube', 'Same-day uploads with English commentary.'],
   ['https://youtube.com/@nhkworldjapan', 'NHK World Japan on YouTube', 'Official channel, usually a day behind.'],
-  ['https://www.twitch.tv/midnightsumo', 'Midnight Sumo on Twitch', 'Live stream in English.'],
+  ['https://www.twitch.tv/lofisumoclub', 'Lofi Sumo Club on Twitch', 'Live stream, recommended by Ricsi.'],
   ['https://www.twitch.tv/queenbee', 'QueenBee on Twitch', 'Another popular live stream.'],
   ['https://www.twitch.tv/leodickinsonsumo', 'LeoDickinsonSumo on Twitch', 'Live and recorded bouts with commentary.'],
 ];
