@@ -241,13 +241,14 @@ input[type=search], select { font: inherit; color: inherit; background: var(--ca
 .mlist li { display: grid; grid-template-columns: 64px 1fr auto 36px; gap: 10px; padding: 9px 0; border-top: 1px solid var(--line); font-size: 15px; }
 .mlist span { overflow-wrap: anywhere; min-width: 0; } .mlist span:first-child { font-weight: 600; } .mlist span:nth-child(2), .mlist span:last-child { color: var(--soft); }
 
-.face { border-radius: 50%; flex: none; }
-.photo { margin: 16px auto 0; border-radius: 14px; overflow: hidden; background: #fff; color: #1B1424; width: min(100%, calc(50dvh * 270 / 474), 360px); aspect-ratio: 270 / 474; }
+.face { position: relative; border-radius: 50%; flex: none; }
+.face svg { position: absolute; right: -2px; bottom: -2px; width: 32px; height: 32px; padding: 6px; border-radius: 50%; background: var(--accent); fill: none; stroke: var(--on-accent); stroke-width: 2.2; stroke-linecap: round; stroke-linejoin: round; }
+.photo { margin: 10px auto 0; border-radius: 14px; overflow: hidden; background: #fff; color: #1B1424; width: min(100%, calc((100dvh - 190px) * 270 / 474)); aspect-ratio: 270 / 474; }
 .photo img { display: block; width: 100%; height: 100%; object-fit: contain; }
 .photo p { padding: 20px; }
-.photo-btn { text-align: center; margin-top: 16px; }
-.photo ~ .pn { margin-top: 12px; }
-button[data-r] .av { cursor: zoom-in; } .face .av { cursor: zoom-in; }
+.sheet.big { max-height: 100dvh; padding-block: 16px calc(16px + env(safe-area-inset-bottom)); }
+.photo ~ .pn { margin-top: 12px; } .pn :disabled { opacity: .35; cursor: default; }
+.face { cursor: zoom-in; }
 
 /* ---------- bouts ---------- */
 .switch { display: flex; align-items: center; gap: 14px; margin: 18px 0; cursor: pointer; min-height: 48px; }
