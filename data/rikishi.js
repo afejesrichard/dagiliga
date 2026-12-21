@@ -1,0 +1,51 @@
+// Rikishi profiles, copied from the English profile pages on sumo.or.jp (21 December 2026).
+// Keyed by the JSA rikishi id, so https://sumo.or.jp/EnSumoDataRikishi/profile/<id>/ is the source for each line.
+// Fields, separated by "|":
+//   ring name | JSA photo file | stable | birthplace | real name | born | height cm | weight kg | style |
+//   career W-L-A | makuuchi W-L-A | yusho,outstanding,fighting spirit,technique,kinboshi |
+//   last six bashos, newest first (side+rank=record) | winning techniques over the last six bashos
+const RIKISHI_BASHOS = ['Kyūshū', 'Aki', 'Nagoya', 'Natsu', 'Haru', 'Hatsu'];   // what the six records are, newest first
+const RIKISHI_RAW = {
+4227: 'Onosato|20230048|Nishonoseki|Ishikawa|Daiki Nakamura|2000-06-07|190|188|tsuki, oshi, migi-yotsu, yori|214-74-26|180-64-26|7,2,3,3,0|EY=13-2 EY=12-3 WY=9-6 WY=0-0-15 WY=0-4-11 WY=10-5|yorikiri 19, oshidashi 9, hatakikomi 5',
+3842: 'Hoshoryu|20170096|Tatsunami|Mongolia|Sugarragchaa Byambasuren|1999-05-22|188|148|migi-yotsu, yori, nage|410-241-49|328-193-49|2,0,1,2,0|WY=9-6 WY=0-0-15 EY=7-7-1 EY=0-2-13 EY=11-4 EY=10-5|yorikiri 7, yoritaoshi 5, oshidashi 3',
+3622: 'Kirishima|20150034|Otowayama|Mongolia|Byambachuluun Lkhagvasuren|1996-04-24|186|150|hidari-yotsu, yori, nage|498-321-25|359-244-12|3,1,4,4,0|EO=10-5 EO=8-7 EO=12-3 EO=12-3 ES=12-3 ES=11-4|yorikiri 17, oshidashi 10, uwatenage 7',
+3661: 'Kotozakura|20150081|Sadogatake|Chiba|Masakatsu Kamatani|1997-11-19|189|177|migi-yotsu, yori, oshi|467-322-18|333-234-18|1,0,5,1,0|WO=8-7 WO=9-6 WO=8-7 EO=3-9-3 WO=10-5 EO=8-7|oshidashi 9, uwatenage 6, yorikiri 6',
+4230: 'Aonishiki|20230052|Ajigawa|Ukraine|Yavhusishyn Danylo|2004-03-23|182|142|migi-yotsu, yori|165-57-15|105-45-15|3,1,2,4,1|EO=7-8 EO=11-4 WS=12-3 WO=0-0-15 EO=7-8 WO=12-3|yorikiri 21, oshidashi 6, uwatenage 5',
+4055: 'Atamifuji|20200074|Isegahama|Shizuoka|Sakutaro Takei|2002-09-03|185|198|migi-yotsu, yori|281-199-4|173-142|0,1,4,0,2|WS=11-4 ES=8-7 ES=12-3 ES=9-6 WK=9-6 WM4=12-3|oshidashi 31, yorikiri 13, yoritaoshi 3',
+3682: 'Asanoyama|20160019|Takasago|Toyama|Hiroki Ishibashi|1994-03-01|188|172|oshi, migi-yotsu, yori|449-224-159|297-187-101|1,2,3,1,1|EM1=10-5 EM6=10-5 EM10=9-6 EM10=7-5-3 WM12=8-7 EM16=9-6|yorikiri 25, oshidashi 9, uwatenage 4',
+4191: 'Fujinokawa|20230008|Isenoumi|Kyoto|Seigo Saito|2005-02-22|177|125|oshi|161-101-3|76-59|0,1,2,1,4|ES=7-8 WS=11-4 EM1=8-7 EM1=7-8 EM2=8-7 WM7=10-5|oshidashi 10, sukuinage 8, yorikiri 8',
+3371: 'Wakamotoharu|20110065|Arashio|Fukushima|Minato Onami|1993-10-05|186|149|hidari-yotsu, yori|519-412-28|247-200-3|0,1,0,2,3|EM7=13-2 EM11=10-5 EM8=6-9 EM5=5-10 EK=3-12 WK=8-7|yorikiri 16, oshidashi 7, yoritaoshi 5',
+4336: 'Fujiryoga|20250038|Fujishima|Aichi|Masaharu Goshima|2003-02-27|180|184|oshi|88-45|44-31|0,0,0,0,1|WM1=9-6 WM4=8-7 EM9=10-5 EM17=10-5 EM17=7-8 EJ3=9-6|oshidashi 23, oshitaoshi 10, yorikiri 5',
+4279: 'Yoshinofuji|20240045|Isegahama|Kumamoto|Naoya Kusano|2001-06-25|185|162|migi-yotsu, yori|127-73|76-59|0,1,2,2,3|WK=7-8 WM2=9-6 EK=6-9 EM2=11-4 WM1=7-8 WM1=8-7|yorikiri 14, uwatenage 10, oshidashi 10',
+4112: 'Kinbozan|20210057|Kise|Kazakhstan|Baltagul Yersin|1997-06-24|194|181|tsuki, oshi|233-190-2|162-166-2|0,0,3,0,0|WM7=11-4 WM10=9-6 EM14=9-6 WM11=6-9 WM16=9-6 WM8=4-11|yorikiri 16, oshidashi 8, hatakikomi 5',
+4093: 'Fujiseiun|20210037|Fujishima|Kumamoto|Tatsuki Higashi|1997-12-05|185|149|migi-yotsu, yori|209-136-29|40-35|0,0,1,0,1|WM2=7-8 EM7=9-6 WM6=7-8 WM6=7-8 WM13=10-5 WJ1=11-4|yorikiri 20, oshidashi 10, okuridashi 3',
+3907: 'Roga|20180068|Futagoyama|Russia|Amartuvshin Amarsanaa|1999-03-02|185|159|migi-yotsu, yori|288-229-12|120-123-12|0,0,0,0,0|EM8=10-5 EM5=6-9 WM8=9-6 WM14=9-6 WM10=5-10 WM9=7-8|yorikiri 19, uwatenage 5, oshidashi 4',
+4079: 'Gonoyama|20210023|Takekuma|Osaka|Toki Nishikawa|1998-04-07|178|163|tsuki, oshi|250-209-2|154-161|0,0,1,0,1|WM5=8-7 EM3=6-9 EM2=7-8 WM4=8-7 EM10=10-5 EM9=7-8|oshidashi 29, hatakikomi 4, yorikiri 4',
+3616: 'Ura|20150028|Kise|Osaka|Kazuki Ura|1992-06-22|173|138|oshi, ashitori|437-334-96|265-276-29|0,0,0,1,3|EM2=6-9 EM9=10-5 EM5=5-10 EM11=10-5 EM8=5-10 EM2=4-11|oshidashi 11, yorikiri 5, katasukashi 4',
+4175: 'Asahakuryu|20220063|Takasago|Mongolia|Ragchaa Jamiyantogtokh|1999-01-08|185|157|migi-yotsu, yori|145-80|49-41|0,0,0,0,0|WM11=11-4 WM12=8-7 EM12=7-8 WM8=5-10 EM16=10-5 EM17=8-7|yorikiri 30, oshidashi 10, tsukiotoshi 4',
+3840: 'Kotoshoho|20170094|Sadogatake|Chiba|Toshiki Tebakari|1999-08-26|189|170|migi-yotsu, yori|363-320-24|227-244-24|1,1,3,0,1|EM6=8-7 EM1=5-7-3 WS=6-9 WS=9-6 WM5=11-4 WM10=9-6|oshidashi 15, tsukiotoshi 7, hatakikomi 5',
+3711: 'Churanoumi|20160048|Kise|Okinawa|Shinji Kizaki|1993-05-06|176|157|hidari-yotsu, yori|397-379-1|143-142|0,0,2,0,0|EK=4-11 WM3=10-5 WM2=7-8 EM6=9-6 WM2=4-11 WM5=9-6|oshidashi 21, yorikiri 7, oshitaoshi 3',
+3265: 'Takanosho|20100039|Minatogawa|Chiba|Nobuaki Ishii|1994-11-14|184|176|oshi|586-509-23|327-319-14|0,1,5,0,3|EM11=10-5 EM4=4-9-2 WM1=6-9 WM1=7-8 WM4=9-6 EM3=5-10|oshidashi 12, hatakikomi 10, yorikiri 6',
+4187: 'Hakunofuji|20230004|Isegahama|Tottori|Tetsuya Ochiai|2003-08-22|181|162|tsuki, oshi, hidari-yotsu, yori|179-125-40|100-89-21|0,1,2,1,6|WM3=5-10 EK=5-10 WM3=9-6 WM10=11-4 WM7=5-6-4 WM3=5-8-2|yorikiri 12, oshidashi 11, uwatenage 4',
+3844: 'Oho|20180002|Otake|Tokyo|Konosuke Naya|2000-02-14|192|185|tsuki, oshi|343-301|213-222|0,0,0,1,3|WM10=9-6 EM10=7-8 WK=2-13 WM3=9-6 WM3=7-8 EK=4-11|oshidashi 10, yorikiri 8, hatakikomi 4',
+3742: 'Nishikifuji|20160081|Isegahama|Aomori|Ryusei Ogasawara|1996-07-22|184|155|hidari-yotsu, yori|368-320-28|158-171-16|0,0,1,0,0|WM8=8-7 WM7=7-8 EM13=10-5 WM9=5-10 WM14=9-6 WM11=6-6-3|yorikiri 18, oshidashi 9, hatakikomi 5',
+4120: 'Kotoeiho|20220003|Sadogatake|Chiba|Taiki Tebakari|2003-07-08|184|140|migi-yotsu, yori|180-120-7|48-36-6|0,0,1,0,0|WM6=7-2-6 WM1=5-10 EM7=11-4 EM13=10-5 WM17=9-6 EJ1=8-7|yorikiri 19, oshidashi 11, yoritaoshi 6',
+4171: 'Takerufuji|20220059|Isegahama|Aomori|Mikiya Ishioka|1999-04-09|186|149|tsuki, oshi|183-92-44|77-56-32|1,1,1,1,0|EM4=5-10 EM8=9-6 WM13=10-5 WJ2=11-4 WJ4=8-7 WJ5=8-7|yorikiri 18, oshidashi 13, yoritaoshi 5',
+3753: 'Ichiyamamoto|20170002|Hanaregoma|Hokkaido|Daiki Yamamoto|1993-10-01|190|160|tsuki, oshi|363-319-28|206-238-6|0,0,2,0,1|EM12=9-6 WM6=4-11 WM4=6-9 WM2=6-9 EM6=9-6 EM1=4-11|oshidashi 15, hikiotoshi 6, yorikiri 6',
+3376: 'Daieisho|20120003|Oitekaze|Saitama|Hayato Takanishi|1993-11-10|182|163|tsuki, oshi|651-540-17|500-443-17|1,5,0,2,6|WM4=5-10 WK=5-10 EM4=10-5 EM4=7-8 EM4=7-8 EM4=7-8|hatakikomi 11, oshidashi 7, tsukiotoshi 7',
+2629: 'Tamawashi|20040005|Kataonami|Mongolia|Ichiro Tamawashi|1984-11-16|189|178|oshi|926-913-2|724-789-2|2,3,2,1,8|EM15=10-5 EJ3=10-5 EJ7=9-6 WM13=2-13 WM9=5-10 EM5=5-10|oshidashi 22, oshitaoshi 5, tsukiotoshi 4',
+4108: 'Oshoma|20210053|Naruto|Mongolia|Purevsuren Delgerbayar|1997-04-09|190|162|oshi, inashi|220-206-7|115-125|0,0,1,0,0|EM9=7-8 WM5=6-9 WM5=7-8 EM8=8-7 EM7=6-9 EM7=7-8|oshidashi 12, hatakikomi 11, uwatenage 4',
+3705: 'Hiradoumi|20160042|Sakaigawa|Nagasaki|Yuki Sakaguchi|2000-04-20|178|142|tsuki, oshi, migi-yotsu, yori|358-323-8|190-200|0,0,0,1,0|EM5=4-11 WM8=9-6 EM3=4-11 EM3=7-8 EM3=7-8 EM6=9-6|yorikiri 22, oshidashi 10, okuridashi 2',
+4243: 'Toshinofuji|20240007|Isegahama|Mongolia|Usukhbayar Demidjamts|2000-08-24|195|156|migi-yotsu, yori, uwatenage|101-51|17-13|0,0,0,0,0|EM13=8-7 WM16=9-6 WJ4=11-4 WJ7=9-6 WJ11=10-5 WMs2=5-2|yorikiri 17, oshidashi 8, uwatenage 7',
+2775: 'Takayasu|20050022|Tagonoura|Ibaraki|Akira Takayasu|1990-02-28|188|173|tsuki, oshi|840-649-167|680-533-167|0,4,7,3,7|EM3=3-12 EM2=7-8 WM7=11-4 WK=2-2-11 WS=7-8 WS=8-7|tsukidashi 7, hatakikomi 5, uwatenage 4',
+3939: 'Kitanofuji|20190026|Hakkaku|Yamagata|Daisuke Saito|2000-11-12|191|159|tsuppari, migi-yotsu, yori, uwatenage|279-224-28|27-42-6|0,0,0,0,0|WM15=9-6 EJ6=11-4 EJ5=7-8 WJ5=8-7 WJ8=9-6 WJ8=7-8|yorikiri 11, oshidashi 10, hatakikomi 6',
+3983: 'Dewanoryu|20190073|Dewanoumi|Mongolia|Tumurbaatar Temuulen|2001-03-07|181|154|tsuki, oshi|197-128-10|8-7|0,0,0,0,0|WM14=8-7 EJ1=10-5 WJ3=9-6 EJ3=7-8 EJ10=11-4 WJ13=8-7|yorikiri 29, oshidashi 10, okuridashi 3',
+3761: 'Wakatakakage|20170011|Arashio|Fukushima|Atsushi Onami|1994-12-06|183|138|migi-yotsu, yori|434-262-102|259-164-87|2,1,0,7,1|WJ5=14-1 EM12=0-0-15 ES=0-0-15 EK=12-3 EM1=8-6-1 WM2=9-6|yorikiri 15, oshidashi 12, tsukiotoshi 4',
+3594: 'Tobizaru|20150005|Oitekaze|Tokyo|Masaya Iwasaki|1992-04-24|173|135|oshi|468-442-4|260-291-4|0,1,1,0,3|WJ2=11-4 EM14=4-11 WM9=5-10 EM15=9-6 EM13=6-9 EM13=7-8|yorikiri 8, oshidashi 6, hikiotoshi 6',
+4232: 'Kyokukaiyu|20230054|Oshima|Mongolia|Shagdarsuren Dalaibaatar|2000-04-04|183|165|oshi, hidari-yotsu, yori|115-67|8-7|0,0,0,0,0|WM16=8-7 WJ1=8-7 WJ1=7-8 EJ4=9-6 WJ7=9-6 WJ12=10-5|yorikiri 22, oshidashi 15, yoritaoshi 3',
+3485: 'Abi|20130059|Shikoroyama|Saitama|Kosuke Horikiri|1994-05-04|186|167|tsuki, oshi|531-420-65|347-315-43|1,2,4,0,5|WM12=6-9 WM13=8-7 WM12=7-8 EM9=5-10 EM5=4-6-5 WM12=10-5|oshidashi 12, hatakikomi 9, tsukidashi 4',
+4158: 'Kazekeno|20220043|Oshiogawa|Ehime|Genta Sumiki|1999-06-04|187|158|oshi|168-123-1|0-0|0,0,0,0,0|EJ2=10-5 EJ4=8-7 WJ6=8-7 EJ11=10-5 EJ14=9-6 EJ10=5-10|oshidashi 30, oshitaoshi 4, hikiotoshi 4',
+4267: 'Arashifuji|20240031|Isegahama|Fukuoka|Kanato Matsui|2004-10-12|172|123|oshi|85-57-1|7-8|0,0,0,0,0|EM16=7-8 WJ5=10-5 EJ13=11-4 EMs2=5-2 EMs7=5-2 WMs9=4-3|oshidashi 28, yorikiri 3, okuridashi 2',
+3207: 'Chiyoshoma|20090066|Kokonoe|Mongolia|Shoma Ishibashi|1991-07-20|184|144|oshi, hidari-yotsu, yori|608-606-20|307-378-20|0,0,0,0,1|EJ1=8-7 WM14=5-10 WM10=5-10 EM7=5-10 EM14=10-5 EM11=6-9|yorikiri 9, oshidashi 6, hatakikomi 5',
+4358: 'Asahifuji|20250061|Isegahama|Mongolia|Battsetseg Ochirsaikhan|2002-05-17|187|152|moro-yotsu, uwatenage|46-4|0-0|0,0,0,0,0|EJ12=13-2 WMs1=6-1 EMs11=6-1 ESd6=7-0 WJd8=7-0 EJk19=7-0|yorikiri 20, oshidashi 10, uwatenage 5',
+};
