@@ -277,7 +277,7 @@ function banzuke() {
   const chips = Object.entries(FILTERS).map(([k, [label]]) => `<button class="chip" data-filter="${k}" aria-pressed="${view.filter === k}">${label}</button>`).join('');
   return `<div class="wrap page">
   <h1>${cur.name} banzuke</h1>
-  <p class="lead">Published ${fmtDay(cur.banzuke)}. Under each name: the ${last(banz[0]).basho} record and the move since then. Tap a name for the profile, or a face for the full photo.</p>
+  <p class="lead">Published ${fmtDay(cur.banzuke)}. Under each name: the ${last(banz[0]).basho} record and the move since then. Tap a rikishi for the profile, then the picture there for the full photo.</p>
   ${shared ? `<div class="note shared"><p><strong>Someone sent you their four:</strong> ${shared.map(id => R[id].name).join(', ')}.</p><button class="btn sm" data-act="take-shared">Use as my four</button> <button class="btn sm" data-act="drop-shared">Dismiss</button></div>` : ''}
   <div class="tools">
     <input type="search" id="q" placeholder="Search name, stable or country" aria-label="Search rikishi" value="${esc(view.q)}" autocomplete="off">
@@ -330,7 +330,7 @@ function rikishi(id) {
   if (r.kinboshi) awards.push(r.kinboshi + ' kinboshi');
   const facts = [['Stable', r.stable], ['From', r.from], ['Age', `${age(r)}`], ['Size', `${r.h} cm, ${r.kg} kg`], ['Style', r.style], ['Career', r.career], ['Makuuchi', r.maku], ['Real name', r.real]];
   openSheet(`
-  <div class="p-top"><button class="face" data-photo="${id}" aria-label="Full photo of ${r.name}">${avatar(r, 'xl')}</button><div>
+  <div class="p-top"><button class="face" data-photo="${id}" aria-label="Full photo of ${r.name}">${avatar(r, 'xl')}<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M14 5h5v5M19 5l-6 6M10 19H5v-5M5 19l6-6"/></svg></button><div>
     <h2 id="sheet-title">${r.name}</h2>
     <p>${rankWords(r.rank)} ${r.side === 'E' ? 'east' : 'west'} ${moveHtml(r)}</p>
     <button class="btn main sm" data-four="${id}" aria-pressed="${mine}">${mine ? 'Remove from my four' : 'Add to my four'}</button></div></div>
@@ -348,14 +348,14 @@ function rikishi(id) {
   <div class="pn">${prev ? `<button class="btn sm" data-r="${prev.id}">← ${prev.name}</button>` : '<span></span>'}${next ? `<button class="btn sm" data-r="${next.id}">${next.name} →</button>` : ''}</div>`);
 }
 
-// The whole JSA portrait. Opens from any face; names and rows still open the profile.
+// The whole JSA portrait. Opens from the picture in the profile.
 function photo(id) {
   const r = R[id], prev = banz[r.pos - 1], next = banz[r.pos + 1];
   openSheet(`
   <h2 id="sheet-title">${r.name}</h2>
   <p>${rankWords(r.rank)} ${r.side === 'E' ? 'east' : 'west'}, ${r.h} cm, ${r.kg} kg</p>
   <div class="photo"><img src="${r.img}" alt="${r.name}, full-length portrait" width="270" height="474" referrerpolicy="no-referrer"></div>
-  <div class="pn"><button class="btn sm" ${prev ? `data-photo="${prev.id}" aria-label="Previous: ${prev.name}"` : 'disabled aria-label="Previous"'}>←</button><button class="btn main sm" data-r="${id}">Open profile</button><button class="btn sm" ${next ? `data-photo="${next.id}" aria-label="Next: ${next.name}"` : 'disabled aria-label="Next"'}>→</button></div>`, 'big');
+  <div class="pn"><button class="btn sm" ${prev ? `data-photo="${prev.id}" aria-label="Previous: ${prev.name}"` : 'disabled aria-label="Previous"'}>←</button><button class="btn main sm" data-r="${id}">Back to profile</button><button class="btn sm" ${next ? `data-photo="${next.id}" aria-label="Next: ${next.name}"` : 'disabled aria-label="Next"'}>→</button></div>`, 'big');
   $('.photo img', sheet).addEventListener('error', e => { e.target.parentNode.innerHTML = '<p>The photo could not be loaded from sumo.or.jp. Please try again later.</p>'; });
 }
 
@@ -558,7 +558,6 @@ document.addEventListener('click', e => {
   const b = e.target.closest('button'); if (!b) return;
   const d = b.dataset;
   if (d.photo) photo(d.photo);
-  else if (d.r && e.target.closest('.av')) photo(d.r);
   else if (d.r) rikishi(d.r);
   else if (d.m) manager(d.m);
   else if (d.four) { if (toggleFour(d.four)) { rikishi(d.four); $('[data-four]', sheet).focus(); refreshBody(); } }
