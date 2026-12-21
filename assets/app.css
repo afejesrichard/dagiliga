@@ -1,30 +1,35 @@
 /* Dagi Liga 2027. Colours come from the ring: the purple drape on the roof, the clay,
    the straw bales, and the four corner tassels (green, red, white, black). */
 :root {
-  color-scheme: light;
-  --drape: #45237A; --drape-deep: #331759; --on-drape: #fff;
-  --clay: #DDB27A; --clay-deep: #CC9C5F; --straw: #F5E4B8; --on-clay: #1B1424;
-  --green: #17694D; --red: #BF2F24;
-  --bg: #F6F4F9; --card: #fff; --ink: #1B1424; --soft: #625A6E; --line: #E1DBE9;
-  --tint: #ECE4F7; --accent: #45237A; --on-accent: #fff; --grey: #BDB5C9;
+  /* dark is the default; light is opt-in under More, or follows the device on "Automatic" */
+  color-scheme: dark;
+  --drape: #3A1C69; --drape-deep: #27114A; --on-drape: #fff;
+  --clay: #C4965B; --clay-deep: #AF8149; --straw: #F5E4B8; --on-clay: #1B1424;
+  --green: #6CCFA8; --red: #FF8D7F;
+  /* the hall is dark and the light falls on the ring */
+  --hero: #1E1431; --on-hero: #F2EDF8; --kuro: #75698A;
+  --bg: #14101B; --card: #201A2A; --ink: #F2EDF8; --soft: #ADA3BB; --line: #342B42;
+  --tint: #35264F; --accent: #C6A8F5; --on-accent: #1B1424; --grey: #5A4F69;
   --display: 'Dela Gothic One', 'Hiragino Kaku Gothic StdN', 'Noto Sans JP', sans-serif;
   --body: 'Instrument Sans', 'Hiragino Sans', 'Noto Sans JP', system-ui, sans-serif;
   --nav-h: 62px;
 }
-@media (prefers-color-scheme: dark) { :root:not([data-theme=light]) {
-  color-scheme: dark;
-  --drape: #3A1C69; --drape-deep: #27114A; --clay: #C4965B; --clay-deep: #AF8149;
-  --green: #6CCFA8; --red: #FF8D7F;
-  --bg: #14101B; --card: #201A2A; --ink: #F2EDF8; --soft: #ADA3BB; --line: #342B42;
-  --tint: #35264F; --accent: #C6A8F5; --on-accent: #1B1424; --grey: #5A4F69;
-} }
-:root[data-theme=dark] {
-  color-scheme: dark;
-  --drape: #3A1C69; --drape-deep: #27114A; --clay: #C4965B; --clay-deep: #AF8149;
-  --green: #6CCFA8; --red: #FF8D7F;
-  --bg: #14101B; --card: #201A2A; --ink: #F2EDF8; --soft: #ADA3BB; --line: #342B42;
-  --tint: #35264F; --accent: #C6A8F5; --on-accent: #1B1424; --grey: #5A4F69;
+:root[data-theme=light] {
+  color-scheme: light;
+  --drape: #45237A; --drape-deep: #331759; --clay: #DDB27A; --clay-deep: #CC9C5F;
+  --green: #17694D; --red: #BF2F24;
+  --hero: #DDB27A; --on-hero: #1B1424; --kuro: #1B1424;
+  --bg: #F6F4F9; --card: #fff; --ink: #1B1424; --soft: #625A6E; --line: #E1DBE9;
+  --tint: #ECE4F7; --accent: #45237A; --on-accent: #fff; --grey: #BDB5C9;
 }
+@media (prefers-color-scheme: light) { :root[data-theme=auto] {
+  color-scheme: light;
+  --drape: #45237A; --drape-deep: #331759; --clay: #DDB27A; --clay-deep: #CC9C5F;
+  --green: #17694D; --red: #BF2F24;
+  --hero: #DDB27A; --on-hero: #1B1424; --kuro: #1B1424;
+  --bg: #F6F4F9; --card: #fff; --ink: #1B1424; --soft: #625A6E; --line: #E1DBE9;
+  --tint: #ECE4F7; --accent: #45237A; --on-accent: #fff; --grey: #BDB5C9;
+} }
 
 *, ::before, ::after { box-sizing: border-box; }
 [hidden] { display: none !important; }
@@ -82,14 +87,15 @@ table, .val, .form b, .tnum { font-variant-numeric: tabular-nums; }
 }
 
 /* ---------- hero ---------- */
-.hero { position: relative; background: var(--clay); color: var(--on-clay); overflow: hidden; }
+.hero { position: relative; background: var(--hero); color: var(--on-hero); overflow: hidden; }
 .hero-in { max-width: 1040px; margin: 0 auto; padding: 36px 16px 32px; display: grid; gap: 20px; justify-items: center; text-align: center; }
 .ring-box { position: relative; width: min(74vw, 300px); order: -1; }
 .ring { display: block; width: 100%; overflow: visible; }
+.ring .mound { fill: var(--clay); }
 .ring .clay { fill: var(--clay-deep); opacity: .45; }
 .ring .bales rect { fill: var(--straw); stroke: #1B142430; stroke-width: 1.5; }
 .ring .lines rect { fill: #fff; }
-.ring-text { position: absolute; inset: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; }
+.ring-text { color: var(--on-clay); position: absolute; inset: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; }
 .ring-text b { font: 400 clamp(64px, 21vw, 92px)/1 var(--display); }
 .ring-text span { font-weight: 700; font-size: 17px; margin-top: 4px; }
 .ring-text small { font-size: 14px; font-variant-numeric: tabular-nums; }
@@ -100,14 +106,13 @@ table, .val, .form b, .tnum { font-variant-numeric: tabular-nums; }
 .btn.main { background: var(--accent); border-color: var(--accent); color: var(--on-accent); }
 .btn.sm { min-height: 44px; padding: 8px 16px; font-size: 15px; }
 .btn:active { transform: translateY(1px); }
-.hero .btn { color: var(--on-clay); }
-.hero .btn.main { background: #45237A; border-color: #45237A; color: #fff; }
-.hero :focus-visible { outline-color: #1B1424; }
+.hero .btn:not(.main) { color: var(--on-hero); }
+.hero :focus-visible { outline-color: var(--on-hero); }
 @media (hover: hover) { .btn:hover { text-decoration: underline; } }
 .fusa { position: absolute; top: 0; width: 14px; height: 84px; border-radius: 0 0 4px 4px; background: currentColor; }
 .fusa::before { content: ''; position: absolute; left: -3px; right: -3px; top: 22px; height: 10px; border-radius: 5px; background: inherit; filter: brightness(.8); }
 .fusa.g { left: 14px; color: #17694D; } .fusa.r { right: 14px; color: #BF2F24; }
-.fusa.w { left: 40px; height: 64px; color: #fff; } .fusa.k { right: 40px; height: 64px; color: #1B1424; }
+.fusa.w { left: 40px; height: 64px; color: #fff; } .fusa.k { right: 40px; height: 64px; color: var(--kuro); }
 @media (min-width: 860px) {
   .hero-in { grid-template-columns: 1.1fr 1fr; text-align: left; justify-items: start; align-items: center; padding: 64px 16px 56px; }
   .ring-box { order: 0; justify-self: end; width: 380px; }
@@ -134,10 +139,8 @@ table, .val, .form b, .tnum { font-variant-numeric: tabular-nums; }
 .flags strong { color: var(--ink); font-size: 16px; }
 .flags em { font-style: normal; font-weight: 700; color: var(--ink); }
 .flag { font: 400 34px/1 var(--display); height: 84px; display: grid; place-items: center; background: var(--tint); color: var(--accent); border-left: 4px solid var(--grey); margin-bottom: 8px; }
-.flags .now .flag { background: var(--red); color: #fff; }
+.flags .now .flag { background: #BF2F24; color: #fff; }
 .flags .done .flag { background: var(--accent); color: var(--on-accent); }
-:root[data-theme=dark] .flags .now .flag { color: #1B1424; }
-@media (prefers-color-scheme: dark) { :root:not([data-theme=light]) .flags .now .flag { color: #1B1424; } }
 .champ { background: var(--drape); color: #fff; border-radius: 18px; padding: 24px 20px; display: grid; gap: 16px; margin-bottom: 48px; }
 .champ p { margin-top: 6px; }
 .champ .btn { color: var(--straw); justify-self: start; }

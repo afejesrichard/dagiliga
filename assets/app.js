@@ -145,7 +145,7 @@ const RING = (() => {
     const a = i * 18, out = i % 5 === 0 ? 187 : 176;
     s += `<rect x="${200 - 24}" y="${200 - out - 8}" width="48" height="16" rx="8" transform="rotate(${a} 200 200)"/>`;
   }
-  return `<svg class="ring" viewBox="0 0 400 400" aria-hidden="true"><circle cx="200" cy="200" r="168" class="clay"/><g class="bales">${s}</g><g class="lines"><rect x="82" y="150" width="9" height="100"/><rect x="309" y="150" width="9" height="100"/></g></svg>`;
+  return `<svg class="ring" viewBox="0 0 400 400" aria-hidden="true"><circle cx="200" cy="200" r="206" class="mound"/><circle cx="200" cy="200" r="168" class="clay"/><g class="bales">${s}</g><g class="lines"><rect x="82" y="150" width="9" height="100"/><rect x="309" y="150" width="9" height="100"/></g></svg>`;
 })();
 
 function heroState() {
@@ -511,12 +511,12 @@ const WATCH = [
   ['https://www.twitch.tv/leodickinsonsumo', 'LeoDickinsonSumo on Twitch', 'Live and recorded bouts with commentary.'],
 ];
 function more() {
-  const past = PAST_SEASONS[0], theme = document.documentElement.dataset.theme || 'auto';
+  const past = PAST_SEASONS[0], theme = document.documentElement.dataset.theme || 'dark';
   return `<div class="wrap page"><h1>More</h1>
   <section><h2>Where to watch</h2><p class="lead">Estig csak kevés spoilert, plz :D</p><ul class="links">${WATCH.map(([u, t, d]) => `<li><a href="${u}" target="_blank" rel="noopener"><strong>${t}</strong><span>${d}</span></a></li>`).join('')}</ul></section>
   <section><h2>How points work</h2><ul class="score"><li><b>2</b><span>for every win by one of your four</span></li><li><b>1</b><span>extra for a kinboshi, a maegashira beating a yokozuna</span></li><li><b>1</b><span>extra for each special prize on the last day</span></li></ul><p>You field four rikishi and can swap between days. Points from all six basho add up, and the highest total in November gets the sake.</p></section>
   <section><h2>The ${past.year} season</h2><ul class="links"><li><a href="2026/"><strong>Season page</strong><span>Final table, awards, share cards and all Kyūshū bouts</span></a></li>${past.bashos.map(b => `<li><a href="2026/dagi_liga_${b}_2026.html"><strong>${bLabel(b)} report</strong><span>Day by day, ${byId(b).city}</span></a></li>`).join('')}</ul></section>
-  <section><h2>Appearance</h2><div class="seg" role="group" aria-label="Theme">${[['auto', 'Automatic'], ['light', 'Light'], ['dark', 'Dark']].map(([k, l]) => `<button data-theme-set="${k}" aria-pressed="${k === theme}">${l}</button>`).join('')}</div></section>
+  <section><h2>Appearance</h2><div class="seg" role="group" aria-label="Theme">${[['dark', 'Dark'], ['light', 'Light'], ['auto', 'Automatic']].map(([k, l]) => `<button data-theme-set="${k}" aria-pressed="${k === theme}">${l}</button>`).join('')}</div></section>
   <p class="src">Curated by Richard Fejes. League by <a href="https://www.fantasizr.com" target="_blank" rel="noopener">Fantasizr</a>. <span lang="ja">大相撲を楽しもう!</span></p></div>`;
 }
 
@@ -554,8 +554,8 @@ document.addEventListener('click', e => {
   else if (d.seg) { seg = d.seg; render(true); }
   else if (d.focus) { focus = d.focus; const y = scrollY; render(true); scrollTo(0, y); }
   else if (d.themeSet) {
-    if (d.themeSet === 'auto') { delete document.documentElement.dataset.theme; try { localStorage.removeItem('dagi.theme'); } catch (x) { /* private mode */ } }
-    else { document.documentElement.dataset.theme = d.themeSet; try { localStorage.setItem('dagi.theme', d.themeSet); } catch (x) { /* private mode */ } }
+    document.documentElement.dataset.theme = d.themeSet;
+    try { localStorage.setItem('dagi.theme', d.themeSet); } catch (x) { /* private mode */ }
     render(true);
   }
   else if (d.act === 'close') sheet.close();
