@@ -1,0 +1,37 @@
+// Run after editing a basho file: node tools/check.js
+// Catches the usual slips: a misspelt ring name, a rikishi drawn twice, a line-up that is not four.
+const fs = require('fs'), path = require('path');
+const read = f => fs.readFileSync(path.join(__dirname, '..', f), 'utf8');
+const files = fs.readdirSync(path.join(__dirname, '../data/2027')).map(f => 'data/2027/' + f);
+const D = new Function(['data/rikishi.js', 'data/managers.js', 'data/season-2027.js', ...files].map(read).join('\n')
+  + '\nreturn { RIKISHI_RAW, MANAGERS, SEASON, BASHO_FILES };')();
+const problems = [];
+const managers = new Set(D.MANAGERS.map(m => m.id));
+for (const [id, b] of Object.entries(D.BASHO_FILES)) {
+  const bad = t => problems.push(`${id}: ${t}`);
+  if (!D.SEASON.bashos.some(x => x.id === id)) bad('not in the season file');
+  const ids = b.banzuke.flatMap(r => r.slice(1)).filter(Boolean);
+  if (new Set(ids).size !== ids.length) bad('someone is on the banzuke twice');
+  if (ids.length !== 42) bad(`${ids.length} rikishi on the banzuke, expected 42`);
+  ids.forEach(i => { if (!D.RIKISHI_RAW[i]) bad(`no profile for ${i}`); });
+  const names = new Set(ids.filter(i => D.RIKISHI_RAW[i]).map(i => D.RIKISHI_RAW[i].split('|')[0]));
+  b.headlines.forEach(h => { if (!ids.includes(h.id)) bad(`headline for ${h.id}, who is not on the banzuke`); });
+  for (const [d, list] of Object.entries(b.bouts)) {
+    const seen = new Set();
+    list.forEach(([e, w, , win]) => {
+      [e, w].forEach(n => {
+        if (!names.has(n) && !b.visitors[n]) bad(`day ${d}: "${n}" is not on the banzuke or in visitors`);
+        if (seen.has(n)) bad(`day ${d}: ${n} fights twice`);
+        seen.add(n);
+      });
+      if (!['e', 'w', '', undefined].includes(win)) bad(`day ${d}: winner "${win}" for ${e} v ${w}`);
+    });
+  }
+  for (const k of ['teams', 'daily', 'lineups']) Object.keys(b[k]).forEach(m => { if (!managers.has(m)) bad(`${k}: unknown manager "${m}"`); });
+  for (const [m, days] of Object.entries(b.lineups)) for (const [d, four] of Object.entries(days)) {
+    if (new Set(four).size !== 4) bad(`${m}, day ${d}: ${four.length} picks`);
+    four.forEach(n => { if (!names.has(n)) bad(`${m}, day ${d}: "${n}" is not on the banzuke`); });
+  }
+}
+console.log(problems.length ? problems.join('\n') : 'All good.');
+process.exit(problems.length ? 1 : 0);
