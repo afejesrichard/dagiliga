@@ -322,7 +322,7 @@ function toast(t) { const el = $('#toast'); el.textContent = t; clearTimeout(toa
 
 /* ---------- rikishi sheet ---------- */
 const sheet = $('#sheet');
-function openSheet(html) { sheet.innerHTML = `<button class="x" data-act="close" aria-label="Close"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg></button>${html}`; if (!sheet.open) sheet.showModal(); sheet.scrollTop = 0; }
+function openSheet(html, cls = '') { sheet.className = `sheet ${cls}`; sheet.innerHTML = `<button class="x" data-act="close" aria-label="Close"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg></button>${html}`; if (!sheet.open) sheet.showModal(); sheet.scrollTop = 0; }
 function rikishi(id) {
   const r = R[id], mine = four.includes(id), qa = RIKISHI_QA[id];
   const i = r.pos, prev = banz[i - 1], next = banz[i + 1];
@@ -355,8 +355,7 @@ function photo(id) {
   <h2 id="sheet-title">${r.name}</h2>
   <p>${rankWords(r.rank)} ${r.side === 'E' ? 'east' : 'west'}, ${r.h} cm, ${r.kg} kg</p>
   <div class="photo"><img src="${r.img}" alt="${r.name}, full-length portrait" width="270" height="474" referrerpolicy="no-referrer"></div>
-  <div class="photo-btn"><button class="btn main sm" data-r="${id}">Open profile</button></div>
-  <div class="pn">${prev ? `<button class="btn sm" data-photo="${prev.id}">← ${prev.name}</button>` : '<span></span>'}${next ? `<button class="btn sm" data-photo="${next.id}">${next.name} →</button>` : ''}</div>`);
+  <div class="pn"><button class="btn sm" ${prev ? `data-photo="${prev.id}" aria-label="Previous: ${prev.name}"` : 'disabled aria-label="Previous"'}>←</button><button class="btn main sm" data-r="${id}">Open profile</button><button class="btn sm" ${next ? `data-photo="${next.id}" aria-label="Next: ${next.name}"` : 'disabled aria-label="Next"'}>→</button></div>`, 'big');
   $('.photo img', sheet).addEventListener('error', e => { e.target.parentNode.innerHTML = '<p>The photo could not be loaded from sumo.or.jp. Please try again later.</p>'; });
 }
 
