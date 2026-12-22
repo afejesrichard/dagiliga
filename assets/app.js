@@ -274,7 +274,13 @@ function tick() {
 // News that gives away something from the basho on show waits until this visitor has watched that far.
 const newsNow = () => NEWS.filter(n => R[n.id] && !(n.after && n.after[0] === cur.id && watchedTo() < n.after[1]))
   .sort((a, b) => a.date < b.date ? 1 : a.date > b.date ? -1 : 0);
-const newsList = list => `<ul class="news">${list.map(n => `<li><button data-r="${n.id}">${avatar(R[n.id], 'lg')}<span><strong>${esc(n.title)}</strong><span>${esc(n.text)}</span><time datetime="${n.date}">${fmtDay(n.date)}</time></span></button></li>`).join('')}</ul>`;
+const newsList = list => `<ul class="news">${list.map(n => `<li><button data-r="${n.id}" aria-label="${esc(R[n.id].name)}, profile">${avatar(R[n.id], 'lg')}</button><button class="story" data-news="${NEWS.indexOf(n)}"><strong>${esc(n.title)}</strong><span>${esc(n.text)}</span><time datetime="${n.date}">${fmtDay(n.date)}</time></button></li>`).join('')}</ul>`;
+function story(n) {
+  openSheet(`<h2 id="sheet-title">${esc(n.title)}</h2><p class="cap">${fmtDay(n.date)}</p>
+  <div class="prose">${n.more.map(p => `<p>${esc(p)}</p>`).join('')}</div>
+  <div class="btns"><button class="btn" data-r="${n.id}">${avatar(R[n.id])}${esc(R[n.id].name)}'s profile</button></div>
+  <p class="cap">Source: <a href="${esc(n.src)}" target="_blank" rel="noopener">${esc(new URL(n.src).hostname.replace('www.', ''))}</a></p>`);
+}
 const HOME_NEWS = 5;   // the front page stays short, everything else is on #news
 function newsPage() {
   return `<div class="wrap page"><a class="more" href="#home">← Home</a><h1>News</h1>${newsList(newsNow())}</div>`;
@@ -718,6 +724,7 @@ document.addEventListener('click', e => {
   const d = b.dataset;
   if (d.photo) photo(d.photo);
   else if (d.r) rikishi(d.r);
+  else if (d.news) story(NEWS[d.news]);
   else if (d.m) manager(d.m);
   else if (d.four) { if (toggleFour(d.four)) { rikishi(d.four); $('[data-four]', sheet).focus(); refreshBody(); } }
   else if (d.filter) { view.filter = d.filter; document.querySelectorAll('[data-filter]').forEach(x => x.setAttribute('aria-pressed', x === b)); refreshBody(); }
