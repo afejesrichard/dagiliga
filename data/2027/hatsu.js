@@ -29,6 +29,24 @@ BASHO_FILES.hatsu = {
     ['M17', 4358, null],
   ],
 
+  // Juryo, same source and form. Visitors to makuuchi come from here, with their profiles.
+  juryo: [
+    ['J1',  3988, 3933],
+    ['J2',  4285, 4101],
+    ['J3',  3803, 3255],
+    ['J4',  4231, 3990],
+    ['J5',  4121, 4142],
+    ['J6',  4116, 3521],
+    ['J7',  3367, 4165],
+    ['J8',  3743, 3969],
+    ['J9',  3553, 3927],
+    ['J10', 3620, 2890],
+    ['J11', 4095, 3818],
+    ['J12', 3984, 4302],
+    ['J13', 4287, 2565],
+    ['J14', 4123, 4356],
+  ],
+
   // Short stories shown on the front page. Tapping one opens the rikishi.
   headlines: [
     { id: 4358, title: 'Asahifuji, 46 wins and 4 losses', text: 'Seven basho from his debut to the top division, a record pace. He starts at the very bottom, M17.' },
@@ -38,10 +56,9 @@ BASHO_FILES.hatsu = {
     { id: 3939, title: 'Kitanowaka is now Kitanofuji', text: 'Same wrestler, new ring name. He moves up from M15 to M12.' },
   ],
 
-  // Teams seen on Fantasizr: manager id -> team name. New people go into data/managers.js first.
-  teams: {
-    ricsi: 'Tokazachi Kövér Sportegyesület (TKSE)',
-  },
+  // Teams, points and line-ups come from Fantasizr by themselves. Fill these in only to correct a manager:
+  // what is here replaces everything automatic for that manager. Teams: manager id -> team name.
+  teams: {},
   // Fantasy points per day, Day 1 first: ricsi: [6, 4, 2]
   daily: {},
   // Line-ups shown on the bout cards. A day inherits the last one entered before it:
@@ -51,7 +68,7 @@ BASHO_FILES.hatsu = {
   // Bouts per day, top bout first: [east, west, head-to-head, winner 'e' | 'w' | '', kimarite, note]
   // Records are worked out from the winners, so they never need typing. For a default win use kimarite 'fusen'.
   bouts: {},
-  // Juryo wrestlers visiting for a day: 'Nabatame': 'J1'
+  // Visitors who are not in the juryo list above: 'Nabatame': 'J1'
   visitors: {},
   // Filled in after senshuraku if needed: { winner: 'Onosato', loser: 'Wakamotoharu', kimarite: 'watashikomi' }
   playoff: null,

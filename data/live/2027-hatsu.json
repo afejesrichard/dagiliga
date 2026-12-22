@@ -1,0 +1,23 @@
+{
+"bouts": {},
+"visitors": {},
+"playoff": null,
+"final": false,
+"fantasy": {
+  "managers": {},
+  "teams": {
+    "dorka": "Tokások",
+    "ricsi": "Tokazachi Kövér Sportegyesület (TKSE)"
+  },
+  "daily": {
+    "dorka": [],
+    "ricsi": []
+  },
+  "lineups": {
+    "dorka": {},
+    "ricsi": {}
+  },
+  "scored": 0,
+  "closed": false
+}
+}

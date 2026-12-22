@@ -1,0 +1,34 @@
+# Brings in the day's results, the next day's bouts and the Fantasizr points during a basho.
+name: Results
+on:
+  schedule:
+    # Every hour from noon to midnight in Budapest, summer and winter.
+    # The script itself stops before asking for anything if it is not noon yet, if the day is already complete, or if no basho is near.
+    - cron: '0 10-22 * * *'
+  workflow_dispatch:
+permissions:
+  contents: write
+  pages: write
+concurrency:
+  group: results
+jobs:
+  update:
+    runs-on: ubuntu-latest
+    timeout-minutes: 8
+    steps:
+      - uses: actions/checkout@v4
+      - run: node tools/update-results.js ${{ github.event_name == 'workflow_dispatch' && '--now' || '' }}
+      - run: node tools/check.js
+      - name: Publish
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          git add data/live
+          if git diff --cached --quiet; then exit 0; fi
+          git config user.name 'github-actions[bot]'
+          git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
+          git commit -m 'New results and points'
+          git pull --rebase
+          git push
+          # A push from a workflow does not rebuild the site by itself, so ask for it.
+          gh api -X POST "repos/$GITHUB_REPOSITORY/pages/builds"
