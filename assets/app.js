@@ -768,7 +768,39 @@ async function refresh(ids = [cur.id]) {
 const resultsDue = () => { const d = bashoDay(cur); return d >= -2 && d <= 16; };
 setInterval(() => { if (!document.hidden && resultsDue()) refresh(); }, 600000);
 document.addEventListener('visibilitychange', () => { if (!document.hidden && resultsDue()) refresh(); });
+
+/* ---------- a newer version of the site ---------- */
+// GitHub Pages lets browsers keep files for ten minutes, and an installed app can stay open for days. So on every opening,
+// and on coming back to it, compare the files this page runs on with the ones on the server, and reload if any differ.
+const PARTS = [location.pathname, ...[...document.querySelectorAll('script[src], link[rel=stylesheet]')].map(x => x.src || x.href)
+  .filter(u => new URL(u).origin === location.origin)];
+const readParts = cache => Promise.all(PARTS.map(async u => {
+  const res = await fetch(u, { cache });
+  if (!res.ok) throw new Error(res.status);
+  return res.text();
+}));
+const running = readParts('force-cache').catch(() => null);   // the saved copies, which this page was just built from
+let checkedAt = 0;
+async function checkVersion() {
+  if (now() - checkedAt < 60000) return;
+  checkedAt = +now();
+  try {
+    const old = await running, fresh = await readParts('no-cache');   // this also replaces the saved copies
+    if (!old || fresh.every((t, i) => t === old[i])) return;
+    // While an update spreads, servers can disagree for a moment. Never reload twice in a row over that.
+    if (now() - (+sessionStorage.getItem('dagi.reloaded') || 0) < 120000) return;
+    sessionStorage.setItem('dagi.reloaded', +now());
+    const go = () => {
+      if (route().page === 'bouts') history.replaceState(null, '', '#bouts/' + day);   // come back to the same day
+      location.reload();
+    };
+    if (sheet.open) sheet.addEventListener('close', go, { once: true }); else go();
+  } catch (e) { /* offline: keep what we have */ }
+}
+document.addEventListener('visibilitychange', () => { if (!document.hidden) checkVersion(); });
+
 setInterval(tick, 15000);
 render();
+checkVersion();
 refresh(withFile.filter(b => state(b) !== 'next' || b === cur).map(b => b.id));
 })();
