@@ -47,15 +47,6 @@ BASHO_FILES.hatsu = {
     ['J14', 4123, 4356],
   ],
 
-  // Short stories shown on the front page. Tapping one opens the rikishi.
-  headlines: [
-    { id: 4358, title: 'Asahifuji, 46 wins and 4 losses', text: 'Seven basho from his debut to the top division, a record pace. He starts at the very bottom, M17.' },
-    { id: 3682, title: 'Asanoyama is a sekiwake again', text: 'Back at the rank for the first time in 32 basho, after three winning records in a row.' },
-    { id: 4230, title: 'Aonishiki is kadoban', text: 'A 7-8 in Kyūshū means the ōzeki needs eight wins here, or he loses the rank.' },
-    { id: 3371, title: 'Wakamotoharu returns to komusubi', text: 'He went 13-2 in Kyūshū and only lost the yūshō in a playoff with Onosato.' },
-    { id: 3939, title: 'Kitanowaka is now Kitanofuji', text: 'Same wrestler, new ring name. He moves up from M15 to M12.' },
-  ],
-
   // Teams, points and line-ups come from Fantasizr by themselves. Fill these in only to correct a manager:
   // what is here replaces everything automatic for that manager. Teams: manager id -> team name.
   teams: {},

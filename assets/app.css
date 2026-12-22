@@ -133,6 +133,7 @@ table, .val, .form b, .tnum { font-variant-numeric: tabular-nums; }
 .news li { border-bottom: 1px solid var(--line); }
 .news strong { display: block; }
 .news button > span:last-child > span { color: var(--soft); display: block; }
+.news time { display: block; margin-top: 2px; font-size: 14px; color: var(--soft); }
 .more { display: inline-flex; align-items: center; min-height: 44px; margin-top: 10px; font-weight: 700; }
 .flags { margin-top: 18px; display: grid; grid-template-columns: repeat(3, 1fr); gap: 22px 12px; }
 .flags li { display: grid; font-size: 15px; line-height: 1.4; color: var(--soft); align-content: start; }

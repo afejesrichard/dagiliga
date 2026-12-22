@@ -3,8 +3,8 @@
 const fs = require('fs'), path = require('path');
 const read = f => fs.readFileSync(path.join(__dirname, '..', f), 'utf8');
 const files = fs.readdirSync(path.join(__dirname, '../data/2027')).map(f => 'data/2027/' + f);
-const D = new Function(['data/rikishi.js', 'data/managers.js', 'data/season-2027.js', ...files].map(read).join('\n')
-  + '\nreturn { RIKISHI_RAW, MANAGERS, SEASON, BASHO_FILES };')();
+const D = new Function(['data/rikishi.js', 'data/managers.js', 'data/season-2027.js', 'data/news.js', ...files].map(read).join('\n')
+  + '\nreturn { RIKISHI_RAW, MANAGERS, SEASON, BASHO_FILES, NEWS };')();
 const Live = require('../assets/live.js');
 const problems = [];
 const managers = new Set(D.MANAGERS.map(m => m.id));
@@ -22,7 +22,6 @@ for (const [id, base] of Object.entries(D.BASHO_FILES)) {
   juryo.forEach(i => { if (!D.RIKISHI_RAW[i]) bad(`no profile for ${i}`); if (ids.includes(i)) bad(`${i} is in both makuuchi and juryo`); });
   const visitors = new Set(juryo.filter(i => D.RIKISHI_RAW[i]).map(i => D.RIKISHI_RAW[i].split('|')[0]));
   const names = new Set(ids.filter(i => D.RIKISHI_RAW[i]).map(i => D.RIKISHI_RAW[i].split('|')[0]));
-  b.headlines.forEach(h => { if (!ids.includes(h.id)) bad(`headline for ${h.id}, who is not on the banzuke`); });
   for (const [d, list] of Object.entries(b.bouts)) {
     const seen = new Set();
     list.forEach(([e, w, , win]) => {
@@ -39,6 +38,13 @@ for (const [id, base] of Object.entries(D.BASHO_FILES)) {
     if (base.lineups[m] ? new Set(four).size !== 4 : new Set(four).size !== four.length || four.length > 4) bad(`${m}, day ${d}: ${four.length} picks`);
     four.forEach(n => { if (!names.has(n) && (base.lineups[m] || !visitors.has(n))) bad(`${m}, day ${d}: "${n}" is not on the banzuke`); });
   }
+}
+for (const n of D.NEWS) {
+  const bad = t => problems.push(`news "${n.title}": ${t}`);
+  if (!D.RIKISHI_RAW[n.id]) bad(`no profile for ${n.id}`);
+  if (!/^\d{4}-\d\d-\d\d$/.test(n.date) || isNaN(new Date(n.date))) bad(`date "${n.date}"`);
+  if (!n.title || !n.text || !n.src) bad('title, text or src is missing');
+  if (n.after && !(D.SEASON.bashos.some(b => b.id === n.after[0]) && n.after[1] >= 1 && n.after[1] <= 15)) bad(`after "${n.after}"`);
 }
 console.log(problems.length ? problems.join('\n') : 'All good.');
 process.exit(problems.length ? 1 : 0);
