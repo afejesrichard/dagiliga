@@ -5,9 +5,12 @@ const read = f => fs.readFileSync(path.join(__dirname, '..', f), 'utf8');
 const files = fs.readdirSync(path.join(__dirname, '../data/2027')).map(f => 'data/2027/' + f);
 const D = new Function(['data/rikishi.js', 'data/managers.js', 'data/season-2027.js', ...files].map(read).join('\n')
   + '\nreturn { RIKISHI_RAW, MANAGERS, SEASON, BASHO_FILES };')();
+const Live = require('../assets/live.js');
 const problems = [];
 const managers = new Set(D.MANAGERS.map(m => m.id));
-for (const [id, b] of Object.entries(D.BASHO_FILES)) {
+for (const [id, base] of Object.entries(D.BASHO_FILES)) {
+  const live = path.join(__dirname, `../data/live/${D.SEASON.year}-${id}.json`);
+  const b = Live.merge(base, fs.existsSync(live) ? JSON.parse(fs.readFileSync(live, 'utf8')) : null);
   const bad = t => problems.push(`${id}: ${t}`);
   if (!D.SEASON.bashos.some(x => x.id === id)) bad('not in the season file');
   const ids = b.banzuke.flatMap(r => r.slice(1)).filter(Boolean);

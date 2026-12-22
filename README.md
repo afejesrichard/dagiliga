@@ -6,6 +6,7 @@ The page at [dagiliga.site](https://dagiliga.site), served from `main` by GitHub
 |---|---|
 | `index.html`, `assets/` | The page itself. Normally no need to touch these during a season |
 | `data/2027/<basho>.js` | One file per basho: banzuke, league links, teams, bouts, points, line-ups |
+| `data/live/` | Bouts and results that arrive by themselves. Written by a workflow, do not edit |
 | `data/season-2027.js` | The six basho with dates and venues |
 | `data/rikishi.js`, `data/rikishi-qa.js` | Profiles from sumo.or.jp, and translated interviews |
 | `data/managers.js` | Everyone in the league, and results of finished seasons |
@@ -16,11 +17,21 @@ The page at [dagiliga.site](https://dagiliga.site), served from `main` by GitHub
 
 Everything goes into the basho file. Records, standings, the yūshō race, the countdown and the current day work themselves out.
 
-1. New bouts, top bout first: `bouts: { 1: [['Onosato', 'Yoshinofuji', '2-4', '', ''], ...] }`. Add jūryō visitors to `visitors`.
-2. Results: fill in the last two fields, the winner's side (`'e'` or `'w'`) and the kimarite. Use `'fusen'` for a default win.
-3. Points from Fantasizr: add the day to each manager's list in `daily`.
-4. Line-up changes: add the day it starts to `lineups`.
-5. Run `node tools/check.js`, then commit.
+**Bouts and results arrive by themselves.** The Results workflow (`.github/workflows/results.yml`) asks
+[Sumo-API](https://www.sumo-api.com) every ten minutes while makuuchi is on and hourly otherwise, saves what is new in
+`data/live/` and rebuilds the site. Open pages pick it up without a reload. To run it at once: Actions, Results, Run workflow.
+
+By hand:
+
+1. Points from Fantasizr: add the day to each manager's list in `daily`.
+2. Line-up changes: add the day it starts to `lineups`.
+3. Only if a day is wrong or missing: enter the whole day in the basho file, and it replaces the automatic one.
+   Top bout first: `bouts: { 1: [['Onosato', 'Yoshinofuji', '2-4', 'e', 'yorikiri'], ...] }`, with `'e'` or `'w'` for the winner's
+   side and `'fusen'` for a default win. Jūryō visitors go into `visitors`.
+4. Run `node tools/check.js`, then commit.
+
+Results stay hidden until a visitor asks for them. That default is `NO_SPOILERS` in `assets/app.js`; whoever has
+used the switch keeps their own choice.
 
 ## New basho
 

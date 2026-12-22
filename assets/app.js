@@ -59,7 +59,10 @@ const byId = id => SEASON.bashos.find(b => b.id === id);
 const target = SEASON.bashos.find(b => state(b) !== 'done') || SEASON.bashos[SEASON.bashos.length - 1];
 const withFile = SEASON.bashos.filter(b => BASHO_FILES[b.id]);
 const cur = BASHO_FILES[target.id] ? target : withFile[withFile.length - 1];
-const file = BASHO_FILES[cur.id];
+const base = BASHO_FILES[cur.id];
+const LIVE_URL = `data/live/${SEASON.year}-${cur.id}.json`;
+// The last results this browser saw, so the page opens with them and does not wait for the network.
+let file = Live.merge(base, store.get('live.' + SEASON.year + cur.id, null));
 
 const banz = [];   // every makuuchi rikishi in rank order, with today's rank attached
 file.banzuke.forEach(([rank, e, w]) => [['E', e], ['W', w]].forEach(([side, id]) => {
@@ -82,8 +85,9 @@ document.addEventListener('error', e => { if (e.target.matches && e.target.match
 
 /* ---------- preferences ---------- */
 let four = store.get('four.' + cur.id, []).filter(id => R[id] && R[id].rank);
-let shield = store.get('shield', false);
-let seen = {};          // days opened while the shield is on
+const NO_SPOILERS = true;   // what a visitor gets before touching the switch
+let shield = store.get('shield', NO_SPOILERS);
+let seen = {};          // what was opened while the shield is on: 5 (results), 'rec5' (records), 'race5'
 const saveFour = () => store.set('four.' + cur.id, four);
 
 /* ---------- season maths ---------- */
@@ -183,6 +187,17 @@ async function copySite() {
   try { await navigator.clipboard.writeText(url); toast('Link copied'); } catch (e) { prompt('Copy this link', url); }
 }
 
+/* ---------- latest day ---------- */
+const postedDays = () => Object.keys(file.bouts).map(Number).sort((a, b) => a - b);
+// The last day with results. It stays there overnight: the next day only takes over with its first result.
+const latestDay = () => Yusho.lastDay(file) || postedDays()[0] || null;
+function latestButtons() {
+  const d = latestDay(); if (!d) return '';
+  const played = Yusho.lastDay(file) > 0, which = cur === target ? '' : cur.name + ' ';
+  return `<a class="btn${state(target) === 'next' && cur === target ? '' : ' main'}" href="#bouts/${d}">${which}Day ${d} ${played ? 'results' : 'bouts'}</a>
+        ${played && file.bouts[d + 1] ? `<a class="btn" href="#bouts/${d + 1}">Day ${d + 1} bouts</a>` : ''}`;
+}
+
 /* ---------- home ---------- */
 const TASSELS = '<span class="fusa g"></span><span class="fusa r"></span><span class="fusa w"></span><span class="fusa k"></span>';
 // The ring from above: twenty bales, with the four that sit one bale's width further out.
@@ -235,7 +250,7 @@ function home() {
       <p>${esc(target.venue)}, ${target.city}. ${range(target)}.</p>
       <div class="btns">
         ${open && f.joinUrl ? `<a class="btn main" href="${esc(f.joinUrl)}" target="_blank" rel="noopener">Join on Fantasizr</a>` : ''}
-        ${!open && hasFile ? '<a class="btn main" href="#bouts">See the bouts</a>' : ''}
+        ${latestButtons()}
         ${f.leagueUrl ? `<a class="btn" href="${esc(f.leagueUrl)}" target="_blank" rel="noopener">Open the league</a>` : ''}
       </div>
     </div>
@@ -456,18 +471,18 @@ function raceHtml() {
     return `<li class="${dead ? 'dead' : ''}"><b>${p[0].w}-${p[0].l}</b><div>${some(p)}${out.length ? `<span class="out">Lost today: ${out.map(r => r.name).join(', ')}</span>` : ''}</div></li>`; }).join('')}</ul>
   ${lines.length ? `<h3>${m.left ? 'What can still happen' : 'How it ended'}</h3><ul class="plain">${lines.map(l => `<li>${l}</li>`).join('')}</ul>` : ''}</section>`;
 }
-function boutCard(b, d, rec, hide) {
+function boutCard(b, d, rec, hide, hideRec) {
   const [e, w, h2h, win, kim, note] = b;
   const side = (n, s) => {
     const r = byName[n] || { name: n }, c = hide || !win ? '' : win === s ? ' won' : ' lost', x = rec[n] || { w: 0, l: 0, a: 0 };
-    const inner = `${avatar(r)}<span class="who"><strong>${esc(n)}</strong><span>${[rankOf(n), hide || d === 1 ? '' : recText(x)].filter(Boolean).join(', ')}</span>${tag(n, d)}</span>`;
+    const inner = `${avatar(r)}<span class="who"><strong>${esc(n)}</strong><span>${[rankOf(n), hideRec || d === 1 || !r.rank ? '' : recText(x)].filter(Boolean).join(', ')}</span>${tag(n, d)}</span>`;
     return r.id ? `<button class="cell ${s}${c}" data-r="${r.id}">${inner}</button>` : `<span class="cell ${s}${c}">${inner}</span>`;
   };
   return `<li class="bout">${side(e, 'e')}<span class="mid">${win && !hide ? `<b>${win === 'e' ? '◀' : '▶'}</b><span class="sr">${esc(win === 'e' ? e : w)} won</span><span>${esc(kim || '')}</span>` : `<b>${esc(h2h || '0-0')}</b><span>head to head</span>`}</span>${side(w, 'w')}${note ? `<p>${esc(note)}</p>` : ''}</li>`;
 }
 function bouts() {
-  const posted = Object.keys(file.bouts).map(Number).sort((a, b) => a - b);
-  if (day === null || !file.bouts[day]) day = posted.length ? (state(cur) === 'live' && file.bouts[bashoDay(cur)] ? bashoDay(cur) : posted[posted.length - 1]) : null;
+  const posted = postedDays();
+  if (day === null || !file.bouts[day]) day = latestDay();
   const strip = `<div class="days" role="group" aria-label="Day">${Array.from({ length: 15 }, (_, i) => i + 1).map(d =>
     `<button data-day="${d}" ${file.bouts[d] ? '' : 'disabled'} aria-pressed="${d === day}"><b>${d}</b><span>${dayDate(cur, d, { weekday: 'short' })}</span></button>`).join('')}</div>`;
   let body;
@@ -476,14 +491,17 @@ function bouts() {
       <a class="btn main" href="#banzuke">Scout the banzuke</a></div>`;
   } else {
     const list = file.bouts[day], done = list.some(b => b[3]), hide = shield && done && !seen[day];
-    body = `<div class="bouts-head"><h2>Day ${day}, ${dayDate(cur, day)}</h2>${hide ? `<button class="btn sm main" data-act="reveal">Show results</button>` : ''}</div>
-    <ul class="bouts">${list.map(b => boutCard(b, day, Yusho.records(file, day - 1, NAMES.concat(Object.keys(file.visitors))), hide)).join('')}</ul>
-    <p class="cap">Records are from before the bout.</p>
-    ${shield && !seen.race ? '<div class="empty-box"><h2>The yūshō race is hidden</h2><p>It gives away the latest results.</p><button class="btn sm" data-act="reveal-race">Show it anyway</button></div>' : raceHtml()}`;
+    // Records going into a day give away the days before it, so they are a spoiler too.
+    const hideRec = shield && !seen[day] && !seen['rec' + day], through = Yusho.lastDay(file);
+    body = `<div class="bouts-head"><h2>Day ${day}, ${dayDate(cur, day)}</h2>${hide ? `<button class="btn sm main" data-act="reveal">Show results</button>` : hideRec && day > 1 ? `<button class="btn sm" data-act="reveal-rec">Show records</button>` : ''}</div>
+    <ul class="bouts">${list.map(b => boutCard(b, day, Yusho.records(file, day - 1, NAMES), hide, hideRec)).join('')}</ul>
+    ${hideRec ? '' : '<p class="cap">Records are from before the bout.</p>'}
+    ${!through ? '' : shield && !seen['race' + through] ? '<div class="empty-box"><h2>The yūshō race is hidden</h2><p>It gives away the latest results.</p><button class="btn sm" data-act="reveal-race">Show it anyway</button></div>' : raceHtml()}`;
   }
   return `<div class="wrap page"><h1>${cur.name} bouts</h1>
   <label class="switch"><input type="checkbox" id="shield" ${shield ? 'checked' : ''}><i aria-hidden="true"></i><span><strong>No spoilers</strong><span>Keeps results hidden until you ask for them</span></span></label>
-  ${strip}${body}</div>`;
+  ${strip}${body}
+  ${posted.length ? '<p class="src">Bouts and results: <a href="https://www.sumo-api.com" target="_blank" rel="noopener">Sumo-API</a>. New results show up here by themselves.</p>' : ''}</div>`;
 }
 
 /* ---------- league ---------- */
@@ -597,6 +615,10 @@ function render(keep) {
     shared = ids.length ? ids : null;
     history.replaceState(null, '', '#banzuke');
   }
+  if (page === 'bouts' && arg) {
+    if (file.bouts[arg]) day = +arg;
+    history.replaceState(null, '', '#bouts');
+  }
   $('#main').innerHTML = PAGES[page]();
   document.body.dataset.page = page;
   document.title = page === 'home' ? TITLES.home : `${TITLES[page]} · Dagi Liga 2027`;
@@ -632,14 +654,34 @@ document.addEventListener('click', e => {
   else if (d.act === 'copy-site') copySite();
   else if (d.act === 'take-shared') { four = shared; shared = null; saveFour(); render(true); }
   else if (d.act === 'drop-shared') { shared = null; render(true); }
+  else if (d.act === 'reveal-rec') { seen['rec' + day] = true; render(true); }
   else if (d.act === 'reveal') { seen[day] = true; render(true); }
-  else if (d.act === 'reveal-race') { seen.race = true; render(true); }
+  else if (d.act === 'reveal-race') { seen['race' + Yusho.lastDay(file)] = true; render(true); }
 });
 document.addEventListener('input', e => {
   if (e.target.id === 'q') { view.q = e.target.value; refreshBody(); }
   if (e.target.id === 'sort') { view.sort = e.target.value; refreshBody(); }
   if (e.target.id === 'shield') { shield = e.target.checked; seen = {}; store.set('shield', shield); render(true); $('#shield').focus(); }
 });
+/* ---------- results that arrive while the page is open ---------- */
+async function refresh() {
+  let live;
+  try {
+    const res = await fetch(LIVE_URL, { cache: 'no-cache' });
+    if (!res.ok) return;
+    live = await res.json();
+  } catch (e) { return; }   // offline: keep what we have
+  const fresh = Live.merge(base, live);
+  if (JSON.stringify(fresh) === JSON.stringify(file)) return;
+  file = fresh;
+  store.set('live.' + SEASON.year + cur.id, live);
+  const { page } = route(), y = scrollY;
+  if (page === 'home' || page === 'bouts') { render(true); scrollTo(0, y); }
+}
+const resultsDue = () => { const d = bashoDay(cur); return d >= -2 && d <= 16; };
+setInterval(() => { if (!document.hidden && resultsDue()) refresh(); }, 120000);
+document.addEventListener('visibilitychange', () => { if (!document.hidden && resultsDue()) refresh(); });
 setInterval(tick, 15000);
 render();
+refresh();
 })();
