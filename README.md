@@ -7,7 +7,7 @@ The page at [dagiliga.site](https://dagiliga.site), served from `main` by GitHub
 | `index.html`, `assets/` | The page itself. Normally no need to touch these during a season |
 | `data/2027/<basho>.js` | One file per basho: banzuke, league links, teams, bouts, points, line-ups |
 | `data/live/` | Bouts, results and points that arrive by themselves. Written by a workflow, do not edit |
-| `data/news.js` | The news on the front page, newest eight shown. Spoilers from the basho that is on need `after`, see the top of the file |
+| `data/news.js` | The news on the front page, newest five shown, the rest under "See all news". Spoilers from the basho that is on need `after`, see the top of the file |
 | `data/season-2027.js` | The six basho with dates and venues |
 | `data/rikishi.js`, `data/rikishi-qa.js` | Profiles from sumo.or.jp, and translated interviews |
 | `data/managers.js` | Everyone in the league, and results of finished seasons |
