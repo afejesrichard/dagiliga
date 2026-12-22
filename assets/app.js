@@ -136,6 +136,53 @@ function allTime() {
   return rows;
 }
 
+/* ---------- install on a phone ---------- */
+// Android browsers hand over an install prompt we can open from our own button.
+// iPhones have no such thing, and in-app browsers cannot install at all: those get instructions.
+const UA = navigator.userAgent;
+const IOS = /iPhone|iPad|iPod/.test(UA) || (/Macintosh/.test(UA) && navigator.maxTouchPoints > 1);
+const IN_APP = /FBAN|FBAV|FB_IAB|Instagram|; wv\)/.test(UA) || (IOS && !/Safari\//.test(UA));
+const isPhone = matchMedia('(pointer: coarse)').matches;
+const isApp = matchMedia('(display-mode: standalone)').matches || navigator.standalone === true;
+let installEvent = null;
+const canInstall = () => isPhone && !isApp && !store.get('installed', false);
+// Closing the card on the home page hides it for three months. The button under More stays.
+const cardHidden = () => { const t = new Date(store.get('install.closed', 0)); t.setMonth(t.getMonth() + 3); return now() < t; };
+addEventListener('beforeinstallprompt', e => {
+  if (!isPhone) return;
+  e.preventDefault();
+  installEvent = e;
+  // The browser only offers this when the app is not there, so an old "installed" mark is out of date.
+  store.set('installed', false);
+});
+addEventListener('appinstalled', () => { installEvent = null; store.set('installed', true); hideInstall(); toast('Dagi Liga is on your home screen'); });
+function hideInstall() { document.querySelectorAll('.install').forEach(el => el.remove()); }
+async function install() {
+  if (installEvent) {
+    const e = installEvent; installEvent = null;   // each prompt can be used once
+    try { await e.prompt(); return; } catch (x) { /* fall through to the instructions */ }
+  }
+  const share = '<svg viewBox="0 0 24 24" role="img" aria-label="Share icon"><path d="M12 15V3M8 7l4-4 4 4M8 11H5v10h14V11h-3"/></svg>';
+  const steps = IN_APP ? [
+    ['Open the page in your browser', `This app's built-in browser cannot install it. Look for "Open in ${IOS ? 'Safari' : 'Chrome'}" in its menu, or copy the link and paste it there.`],
+    ['Tap Install again', 'The button is on the home page and under More.'],
+  ] : IOS ? [
+    [`Tap Share ${share}`, 'It is in the browser bar. If you cannot see it, tap the three dots first.'],
+    ['Choose "Add to Home Screen"', 'You may need to scroll down the list.'],
+    ['Tap Add', 'If you see "Open as Web App", leave it switched on.'],
+  ] : [
+    ['Open the browser menu', 'Usually the three dots next to the address.'],
+    ['Choose "Install app" or "Add to Home screen"', 'The name depends on your browser.'],
+    ['Confirm', 'The icon then appears with your other apps.'],
+  ];
+  openSheet(`<h2 id="sheet-title">Install Dagi Liga</h2><ol class="steps one">${steps.map(([t, d]) => `<li><div><h3>${t}</h3><p>${d}</p></div></li>`).join('')}</ol>
+  ${IN_APP ? '<div class="btns"><button class="btn main" data-act="copy-site">Copy the link</button></div>' : ''}`);
+}
+async function copySite() {
+  const url = location.origin + location.pathname;
+  try { await navigator.clipboard.writeText(url); toast('Link copied'); } catch (e) { prompt('Copy this link', url); }
+}
+
 /* ---------- home ---------- */
 const TASSELS = '<span class="fusa g"></span><span class="fusa r"></span><span class="fusa w"></span><span class="fusa k"></span>';
 // The ring from above: twenty bales, with the four that sit one bale's width further out.
@@ -197,6 +244,13 @@ function home() {
 </section>
 
 <div class="wrap">
+  ${canInstall() && !cardHidden() ? `
+  <section class="install card">
+    <img src="assets/icon-192.png" alt="" width="52" height="52">
+    <div><h2>Keep it on your phone</h2><p>Opens like an app, from its own icon.</p></div>
+    <div class="btns"><button class="btn main sm" data-act="install">Install</button></div>
+    <button class="x" data-act="install-close" aria-label="Hide this for three months"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg></button>
+  </section>` : ''}
   ${open && hasFile ? `
   <section>
     <h2>Before the first bout</h2>
@@ -527,6 +581,7 @@ function more() {
   <section><h2>Where to watch</h2><p class="lead">Estig csak kevés spoilert, plz :D</p><ul class="links">${WATCH.map(([u, t, d]) => `<li><a href="${u}" target="_blank" rel="noopener"><strong>${t}</strong><span>${d}</span></a></li>`).join('')}</ul></section>
   <section><h2>How points work</h2><ul class="score"><li><b>2</b><span>for every win by one of your four</span></li><li><b>1</b><span>extra for a kinboshi, a maegashira beating a yokozuna</span></li><li><b>1</b><span>extra for each special prize on the last day</span></li></ul><p>You field four rikishi and can swap between days. Points from all six basho add up, and the highest total in November gets the sake.</p></section>
   <section><h2>The ${past.year} season</h2><ul class="links"><li><a href="2026/"><strong>Season page</strong><span>Final table, awards, share cards and all Kyūshū bouts</span></a></li>${past.bashos.map(b => `<li><a href="2026/dagi_liga_${b}_2026.html"><strong>${bLabel(b)} report</strong><span>Day by day, ${byId(b).city}</span></a></li>`).join('')}</ul></section>
+  ${canInstall() ? '<section class="install"><h2>On your phone</h2><p class="lead">Put Dagi Liga on your home screen and open it like an app.</p><div class="btns"><button class="btn main" data-act="install">Install</button></div></section>' : ''}
   <section><h2>Appearance</h2><div class="seg" role="group" aria-label="Theme">${[['dark', 'Dark'], ['light', 'Light'], ['auto', 'Automatic']].map(([k, l]) => `<button data-theme-set="${k}" aria-pressed="${k === theme}">${l}</button>`).join('')}</div></section>
   <p class="src">Curated by Richard Fejes. League by <a href="https://www.fantasizr.com" target="_blank" rel="noopener">Fantasizr</a>. <span lang="ja">大相撲を楽しもう!</span></p></div>`;
 }
@@ -572,6 +627,9 @@ document.addEventListener('click', e => {
   }
   else if (d.act === 'close') sheet.close();
   else if (d.act === 'share') shareFour();
+  else if (d.act === 'install') install();
+  else if (d.act === 'install-close') { store.set('install.closed', +now()); hideInstall(); toast('Hidden. You can still install it under More.'); }
+  else if (d.act === 'copy-site') copySite();
   else if (d.act === 'take-shared') { four = shared; shared = null; saveFour(); render(true); }
   else if (d.act === 'drop-shared') { shared = null; render(true); }
   else if (d.act === 'reveal') { seen[day] = true; render(true); }
