@@ -72,8 +72,10 @@ file.banzuke.forEach(([rank, e, w]) => [['E', e], ['W', w]].forEach(([side, id])
   r.move = /^[YOSKM]\d*$/.test(was) ? ladder(was) - ladder(rank) : (r.maku === '0-0' ? 'debut' : 'back');
   banz.push(r);
 }));
+// Juryo wrestlers can visit for a day. They get a profile, but `low` instead of `rank`, so they stay out of the banzuke and the picks.
+(file.juryo || []).forEach(([rank, e, w]) => [['E', e], ['W', w]].forEach(([side, id]) => { if (R[id]) { R[id].low = rank; R[id].side = side; } }));
 const NAMES = banz.map(r => r.name);
-const rankOf = n => byName[n] && byName[n].rank ? byName[n].rank : (file.visitors[n] || '');
+const rankOf = n => (byName[n] && (byName[n].rank || byName[n].low)) || file.visitors[n] || '';
 const moveHtml = r => {
   if (r.move === 'debut') return '<span class="mv new">debut</span>';
   if (r.move === 'back') return '<span class="mv new">back</span>';
@@ -85,8 +87,11 @@ document.addEventListener('error', e => { if (e.target.matches && e.target.match
 
 /* ---------- preferences ---------- */
 let four = store.get('four.' + cur.id, []).filter(id => R[id] && R[id].rank);
-const NO_SPOILERS = true;   // what a visitor gets before touching the switch
-let shield = store.get('shield', NO_SPOILERS);
+// The switch only holds for the results that were out when it was turned off. New ones turn it back on,
+// so nobody sees a fresh result without asking for it.
+const outNow = () => `${SEASON.year} ${cur.id} ${Object.values(file.bouts).flat().filter(b => b[3]).length}`;
+const shieldNow = () => store.get('spoilers', null) !== outNow();
+let shield = shieldNow();
 let seen = {};          // what was opened while the shield is on: 5 (results), 'rec5' (records), 'race5'
 const saveFour = () => store.set('four.' + cur.id, four);
 
@@ -401,8 +406,8 @@ function rikishi(id) {
   openSheet(`
   <div class="p-top"><button class="face" data-photo="${id}" aria-label="Full photo of ${r.name}">${avatar(r, 'xl')}<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M14 5h5v5M19 5l-6 6M10 19H5v-5M5 19l6-6"/></svg></button><div>
     <h2 id="sheet-title">${r.name}</h2>
-    <p>${rankWords(r.rank)} ${r.side === 'E' ? 'east' : 'west'} ${moveHtml(r)}</p>
-    <button class="btn main sm" data-four="${id}" aria-pressed="${mine}">${mine ? 'Remove from my four' : 'Add to my four'}</button></div></div>
+    <p>${rankWords(r.rank || r.low)} ${r.side === 'E' ? 'east' : 'west'} ${r.rank ? moveHtml(r) : ''}</p>
+    ${!r.rank ? '<p>Visiting from jūryō, so not on the makuuchi banzuke.</p>' : `<button class="btn main sm" data-four="${id}" aria-pressed="${mine}">${mine ? 'Remove from my four' : 'Add to my four'}</button>`}</div></div>
   <h3>Last six basho</h3>
   <ul class="form">${[...r.hist].reverse().map(h => {
     const n = h.w + h.l + h.a;
@@ -422,7 +427,7 @@ function photo(id) {
   const r = R[id], prev = banz[r.pos - 1], next = banz[r.pos + 1];
   openSheet(`
   <h2 id="sheet-title">${r.name}</h2>
-  <p>${rankWords(r.rank)} ${r.side === 'E' ? 'east' : 'west'}, ${r.h} cm, ${r.kg} kg</p>
+  <p>${rankWords(r.rank || r.low)} ${r.side === 'E' ? 'east' : 'west'}, ${r.h} cm, ${r.kg} kg</p>
   <div class="photo"><img src="${r.img}" alt="${r.name}, full-length portrait" width="270" height="474" referrerpolicy="no-referrer"></div>
   <div class="pn"><button class="btn sm" ${prev ? `data-photo="${prev.id}" aria-label="Previous: ${prev.name}"` : 'disabled aria-label="Previous"'}>←</button><button class="btn main sm" data-r="${id}">Back to profile</button><button class="btn sm" ${next ? `data-photo="${next.id}" aria-label="Next: ${next.name}"` : 'disabled aria-label="Next"'}>→</button></div>`, 'big');
   $('.photo img', sheet).addEventListener('error', e => { e.target.parentNode.innerHTML = '<p>The photo could not be loaded from sumo.or.jp. Please try again later.</p>'; });
@@ -476,7 +481,7 @@ function boutCard(b, d, rec, hide, hideRec) {
   const side = (n, s) => {
     const r = byName[n] || { name: n }, c = hide || !win ? '' : win === s ? ' won' : ' lost', x = rec[n] || { w: 0, l: 0, a: 0 };
     const inner = `${avatar(r)}<span class="who"><strong>${esc(n)}</strong><span>${[rankOf(n), hideRec || d === 1 || !r.rank ? '' : recText(x)].filter(Boolean).join(', ')}</span>${tag(n, d)}</span>`;
-    return r.id ? `<button class="cell ${s}${c}" data-r="${r.id}">${inner}</button>` : `<span class="cell ${s}${c}">${inner}</span>`;
+    return r.rank || r.low ? `<button class="cell ${s}${c}" data-r="${r.id}">${inner}</button>` : `<span class="cell ${s}${c}">${inner}</span>`;
   };
   return `<li class="bout">${side(e, 'e')}<span class="mid">${win && !hide ? `<b>${win === 'e' ? '◀' : '▶'}</b><span class="sr">${esc(win === 'e' ? e : w)} won</span><span>${esc(kim || '')}</span>` : `<b>${esc(h2h || '0-0')}</b><span>head to head</span>`}</span>${side(w, 'w')}${note ? `<p>${esc(note)}</p>` : ''}</li>`;
 }
@@ -499,7 +504,7 @@ function bouts() {
     ${!through ? '' : shield && !seen['race' + through] ? '<div class="empty-box"><h2>The yūshō race is hidden</h2><p>It gives away the latest results.</p><button class="btn sm" data-act="reveal-race">Show it anyway</button></div>' : raceHtml()}`;
   }
   return `<div class="wrap page"><h1>${cur.name} bouts</h1>
-  <label class="switch"><input type="checkbox" id="shield" ${shield ? 'checked' : ''}><i aria-hidden="true"></i><span><strong>No spoilers</strong><span>Keeps results hidden until you ask for them</span></span></label>
+  <label class="switch"><input type="checkbox" id="shield" ${shield ? 'checked' : ''}><i aria-hidden="true"></i><span><strong>No spoilers</strong><span>Results stay hidden until you ask. Turns back on when new ones land</span></span></label>
   ${strip}${body}
   ${posted.length ? '<p class="src">Bouts and results: <a href="https://www.sumo-api.com" target="_blank" rel="noopener">Sumo-API</a>. New results show up here by themselves.</p>' : ''}</div>`;
 }
@@ -661,7 +666,7 @@ document.addEventListener('click', e => {
 document.addEventListener('input', e => {
   if (e.target.id === 'q') { view.q = e.target.value; refreshBody(); }
   if (e.target.id === 'sort') { view.sort = e.target.value; refreshBody(); }
-  if (e.target.id === 'shield') { shield = e.target.checked; seen = {}; store.set('shield', shield); render(true); $('#shield').focus(); }
+  if (e.target.id === 'shield') { shield = e.target.checked; seen = {}; store.set('spoilers', shield ? null : outNow()); render(true); $('#shield').focus(); }
 });
 /* ---------- results that arrive while the page is open ---------- */
 async function refresh() {
@@ -673,13 +678,15 @@ async function refresh() {
   } catch (e) { return; }   // offline: keep what we have
   const fresh = Live.merge(base, live);
   if (JSON.stringify(fresh) === JSON.stringify(file)) return;
+  const before = outNow();
   file = fresh;
   store.set('live.' + SEASON.year + cur.id, live);
+  if (outNow() !== before) { shield = shieldNow(); seen = {}; }
   const { page } = route(), y = scrollY;
   if (page === 'home' || page === 'bouts') { render(true); scrollTo(0, y); }
 }
 const resultsDue = () => { const d = bashoDay(cur); return d >= -2 && d <= 16; };
-setInterval(() => { if (!document.hidden && resultsDue()) refresh(); }, 120000);
+setInterval(() => { if (!document.hidden && resultsDue()) refresh(); }, 600000);
 document.addEventListener('visibilitychange', () => { if (!document.hidden && resultsDue()) refresh(); });
 setInterval(tick, 15000);
 render();

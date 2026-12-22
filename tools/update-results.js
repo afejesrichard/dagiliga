@@ -1,8 +1,11 @@
 // Fetches new bouts and results into data/live/<year>-<basho>.json. Runs by itself during a basho,
-// see .github/workflows/results.yml. By hand: node tools/update-results.js
-// Source: sumo-api.com, a free service, so finished days are not asked for again.
+// see .github/workflows/results.yml. From 12:00 in Budapest it asks once an hour until the day's results
+// and the next day's bouts are both in, then not again until tomorrow.
+// By hand, at any hour: node tools/update-results.js --now
+// Source: sumo-api.com
 const fs = require('fs'), path = require('path');
 const root = path.join(__dirname, '..');
+const Yusho = require('../assets/yusho.js');
 const API = 'https://www.sumo-api.com/api';
 const DAY = 864e5;
 
@@ -32,21 +35,22 @@ const shortRank = r => { const [d, n] = String(r || '').split(' '); return ({ Ju
 
 // Returns the new contents of the live file. `get` is passed in so it can be tested without the network.
 async function update({ bashoId, day, names, idToName, live, get, log = console.log }) {
-  const next = { bouts: { ...live.bouts }, visitors: { ...live.visitors }, playoff: live.playoff || null };
+  const next = { bouts: { ...live.bouts }, visitors: { ...live.visitors }, playoff: live.playoff || null, final: !!live.final };
   const known = {};
   let everyone = null;
-  // The API's ring name is normally ours too. If not (a new name, another spelling), the JSA id settles it.
+  // `names` are makuuchi and juryo. The API's ring name is normally ours too. If not (a new name, another spelling),
+  // the JSA id settles it.
   async function nameOf(id, shikona, rank) {
     if (known[id]) return known[id];
     let name = shikona;
-    if (!names.has(name) && !/^(Juryo|Makushita)/.test(rank)) {
+    if (!names.has(name)) {
       everyone = everyone || (await get(`${API}/rikishis?limit=1000`)).records || [];
       const r = everyone.find(x => x.id === id);
       name = (r && idToName[r.nskId]) || shikona;
     }
     if (!names.has(name)) {
       next.visitors[name] = shortRank(rank);
-      if (!/^(Juryo|Makushita)/.test(rank)) log(`::warning::${name} (${rank}) is not on our banzuke`);
+      log(`::warning::${name} (${rank}) is not on our banzuke, so he has no profile`);
     }
     return known[id] = name;
   }
@@ -60,10 +64,11 @@ async function update({ bashoId, day, names, idToName, live, get, log = console.
     } catch (e) { log(`::warning::no head to head for ${m.eastShikona} and ${m.westShikona}: ${e.message}`); return ''; }
   }
 
-  // From the last finished day, in case of a late correction, to the furthest day that can be out.
+  // From the last finished day, in case of a late correction, to tomorrow.
+  // Days 1 and 2 are drawn together, before the start.
   let from = 1;
   while (from < 15 && complete(next.bouts[from])) from++;
-  for (let d = Math.max(1, from - 1); d <= Math.min(15, day + 2); d++) {
+  for (let d = Math.max(1, from - 1); d <= Math.min(15, Math.max(2, day + 1)); d++) {
     const res = await get(`${API}/basho/${bashoId}/torikumi/Makuuchi/${d}`);
     const list = (res.torikumi || []).filter(m => m.day === d && m.eastId && m.westId).sort((a, b) => b.matchNo - a.matchNo);
     if (!list.length) break;
@@ -79,10 +84,13 @@ async function update({ bashoId, day, names, idToName, live, get, log = console.
     next.bouts[d] = out;
   }
   // The source keeps a playoff as day 16. With three or more in it, the last bout decides.
-  if (complete(next.bouts[15]) && !next.playoff) {
+  if (complete(next.bouts[15]) && !next.final) {
     const res = await get(`${API}/basho/${bashoId}/torikumi/Makuuchi/16`);
     const m = (res.torikumi || []).filter(x => x.winnerId).sort((a, b) => b.matchNo - a.matchNo)[0];
     const champion = (res.yusho || []).find(y => y.type === 'Makuuchi');
+    // Level at the top without a playoff bout means the source is not done yet.
+    const table = Object.values(Yusho.records(next, 15, [])).map(r => r.w), top = Math.max(...table);
+    next.final = !!champion && (!!m || table.filter(w => w === top).length === 1);
     if (m && champion && champion.rikishiId === m.winnerId) {
       const e = await nameOf(m.eastId, m.eastShikona, m.eastRank), w = await nameOf(m.westId, m.westShikona, m.westRank);
       const eastWon = m.winnerId === m.eastId;
@@ -92,29 +100,40 @@ async function update({ bashoId, day, names, idToName, live, get, log = console.
   return next;
 }
 
+// Nothing left to ask for today: the day's results are in, and so are tomorrow's bouts.
+const doneFor = (day, live) => {
+  if (day >= 15) return !!live.final;
+  return (day < 1 || complete(live.bouts[day])) && (live.bouts[Math.max(1, day + 1)] || []).length > 0;
+};
+
 // One bout per line, so a commit shows exactly which results came in.
 function format(live) {
   const days = Object.keys(live.bouts).map(Number).sort((a, b) => a - b);
-  return `{\n"bouts": {${days.map(d => `\n"${d}": [\n${live.bouts[d].map(b => '  ' + JSON.stringify(b)).join(',\n')}\n]`).join(',')}${days.length ? '\n' : ''}},\n"visitors": ${JSON.stringify(live.visitors)},\n"playoff": ${JSON.stringify(live.playoff)}\n}\n`;
+  return `{\n"bouts": {${days.map(d => `\n"${d}": [\n${live.bouts[d].map(b => '  ' + JSON.stringify(b)).join(',\n')}\n]`).join(',')}${days.length ? '\n' : ''}},\n"visitors": ${JSON.stringify(live.visitors)},\n"playoff": ${JSON.stringify(live.playoff)},\n"final": ${!!live.final}\n}\n`;
 }
 
-async function main() {
+async function main(now) {
   const { RIKISHI_RAW, SEASON, BASHO_FILES } = loadData();
-  const dayOf = b => Math.floor((Date.now() - new Date(b.start + 'T00:00:00+09:00')) / DAY) + 1;
-  // Days 1 and 2 are drawn two days ahead. One day extra at the end for corrections.
-  const b = SEASON.bashos.find(x => dayOf(x) >= -2 && dayOf(x) <= 16);
+  // At noon in Budapest the day's bouts are over in Japan, and both places have the same date.
+  const [date, hour] = new Date(Date.now()).toLocaleString('sv-SE', { timeZone: 'Europe/Budapest' }).split(' ');
+  const dayOf = b => Math.round((new Date(date) - new Date(b.start)) / DAY) + 1;
+  // Days 1 and 2 are drawn two days before the start, which is day -1. One day extra at the end for a late playoff.
+  const b = SEASON.bashos.find(x => dayOf(x) >= -1 && dayOf(x) <= 16);
   if (!b) return console.log('No basho on.');
   if (!BASHO_FILES[b.id]) throw new Error(`${b.name} is on, but data/${SEASON.year}/${b.id}.js does not exist`);
   const idToName = Object.fromEntries(Object.entries(RIKISHI_RAW).map(([id, l]) => [id, l.split('|')[0]]));
-  const names = new Set(BASHO_FILES[b.id].banzuke.flatMap(r => r.slice(1)).filter(Boolean).map(id => idToName[id]));
+  if (!now && parseInt(hour) < 12) return console.log('Too early.');
+  const file = BASHO_FILES[b.id];
+  const names = new Set([...file.banzuke, ...(file.juryo || [])].flatMap(r => r.slice(1)).filter(Boolean).map(id => idToName[id]));
   const out = path.join(root, `data/live/${SEASON.year}-${b.id}.json`);
   const before = fs.existsSync(out) ? fs.readFileSync(out, 'utf8') : '';
   const live = before ? JSON.parse(before) : { bouts: {}, visitors: {}, playoff: null };
+  if (!now && doneFor(dayOf(b), live)) return console.log('Today is complete.');
   const text = format(await update({ bashoId: b.start.slice(0, 7).replace('-', ''), day: dayOf(b), names, idToName, live, get: getJson }));
   if (text === before) return console.log('Nothing new.');
   fs.mkdirSync(path.dirname(out), { recursive: true });
   fs.writeFileSync(out, text);
   console.log(`Updated ${path.relative(root, out)}`);
 }
-module.exports = { update, format };
-if (require.main === module) main().catch(e => { console.error(`::error::${e.message}`); process.exit(1); });
+module.exports = { update, format, doneFor };
+if (require.main === module) main(process.argv.includes('--now')).catch(e => { console.error(`::error::${e.message}`); process.exit(1); });

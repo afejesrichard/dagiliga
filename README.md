@@ -17,9 +17,10 @@ The page at [dagiliga.site](https://dagiliga.site), served from `main` by GitHub
 
 Everything goes into the basho file. Records, standings, the yūshō race, the countdown and the current day work themselves out.
 
-**Bouts and results arrive by themselves.** The Results workflow (`.github/workflows/results.yml`) asks
-[Sumo-API](https://www.sumo-api.com) every ten minutes while makuuchi is on and hourly otherwise, saves what is new in
-`data/live/` and rebuilds the site. Open pages pick it up without a reload. To run it at once: Actions, Results, Run workflow.
+**Bouts and results arrive by themselves.** At 12:00 Budapest time the Results workflow (`.github/workflows/results.yml`)
+asks [Sumo-API](https://www.sumo-api.com) for the day's results and the next day's bouts, saves them in `data/live/` and
+rebuilds the site. If anything is missing it asks again every hour, and stops for the day once everything is in.
+To run it at once: Actions, Results, Run workflow.
 
 By hand:
 
@@ -27,17 +28,17 @@ By hand:
 2. Line-up changes: add the day it starts to `lineups`.
 3. Only if a day is wrong or missing: enter the whole day in the basho file, and it replaces the automatic one.
    Top bout first: `bouts: { 1: [['Onosato', 'Yoshinofuji', '2-4', 'e', 'yorikiri'], ...] }`, with `'e'` or `'w'` for the winner's
-   side and `'fusen'` for a default win. Jūryō visitors go into `visitors`.
+   side and `'fusen'` for a default win.
 4. Run `node tools/check.js`, then commit.
 
-Results stay hidden until a visitor asks for them. That default is `NO_SPOILERS` in `assets/app.js`; whoever has
-used the switch keeps their own choice.
+Results stay hidden until a visitor asks for them. Turning "No spoilers" off only lasts until new results land.
 
 ## New basho
 
 1. Copy the last basho file, and add a `<script>` line for it in `index.html`.
-2. Enter the new banzuke, the new Fantasizr links and a few headlines, and empty the rest.
-3. Update `data/rikishi.js` from the JSA profiles: `RIKISHI_BASHOS`, each `last six bashos` field, and career records.
+2. Enter the new banzuke and jūryō list (`node tools/fetch-profiles.js banzuke` prints both), the new Fantasizr links and a few headlines, and empty the rest.
+3. Update `data/rikishi.js` from the JSA profiles, jūryō included, since visitors come from there
+   (`node tools/fetch-profiles.js <ids>` prints the lines, and the interviews in Japanese): `RIKISHI_BASHOS`, each `last six bashos` field, and career records.
    A ring name change needs the new name there.
 
 The page switches to the next basho by itself the day after senshūraku, or stays on the last one until the new file exists.

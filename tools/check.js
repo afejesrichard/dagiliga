@@ -17,13 +17,17 @@ for (const [id, base] of Object.entries(D.BASHO_FILES)) {
   if (new Set(ids).size !== ids.length) bad('someone is on the banzuke twice');
   if (ids.length !== 42) bad(`${ids.length} rikishi on the banzuke, expected 42`);
   ids.forEach(i => { if (!D.RIKISHI_RAW[i]) bad(`no profile for ${i}`); });
+  if (!b.juryo) bad('no juryo list, so visitors have no profile');
+  const juryo = (b.juryo || []).flatMap(r => r.slice(1)).filter(Boolean);
+  juryo.forEach(i => { if (!D.RIKISHI_RAW[i]) bad(`no profile for ${i}`); if (ids.includes(i)) bad(`${i} is in both makuuchi and juryo`); });
+  const visitors = new Set(juryo.filter(i => D.RIKISHI_RAW[i]).map(i => D.RIKISHI_RAW[i].split('|')[0]));
   const names = new Set(ids.filter(i => D.RIKISHI_RAW[i]).map(i => D.RIKISHI_RAW[i].split('|')[0]));
   b.headlines.forEach(h => { if (!ids.includes(h.id)) bad(`headline for ${h.id}, who is not on the banzuke`); });
   for (const [d, list] of Object.entries(b.bouts)) {
     const seen = new Set();
     list.forEach(([e, w, , win]) => {
       [e, w].forEach(n => {
-        if (!names.has(n) && !b.visitors[n]) bad(`day ${d}: "${n}" is not on the banzuke or in visitors`);
+        if (!names.has(n) && !visitors.has(n) && !b.visitors[n]) bad(`day ${d}: "${n}" is not on the banzuke or in visitors`);
         if (seen.has(n)) bad(`day ${d}: ${n} fights twice`);
         seen.add(n);
       });
