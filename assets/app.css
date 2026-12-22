@@ -153,8 +153,8 @@ table, .val, .form b, .tnum { font-variant-numeric: tabular-nums; }
 
 /* ---------- install ---------- */
 .install .btns { justify-content: flex-start; margin-top: 14px; }
-.install.card { background: var(--card); border: 1px solid var(--line); border-radius: 18px; padding: 16px; margin-top: 28px; display: grid; grid-template-columns: 52px 1fr; gap: 0 14px; align-items: center; }
-.install.card img { border-radius: 12px; } .install.card h2 { font-size: 18px; } .install.card p { color: var(--soft); }
+.install.card { position: relative; background: var(--card); border: 1px solid var(--line); border-radius: 18px; padding: 16px; margin-top: 28px; display: grid; grid-template-columns: 52px 1fr; gap: 0 14px; align-items: center; }
+.install.card img { border-radius: 12px; } .install.card h2 { font-size: 18px; padding-right: 32px; } .install.card .x { top: 4px; right: 4px; color: var(--soft); } .install.card .x svg { width: 18px; } .install.card p { color: var(--soft); }
 .install.card .btns { grid-column: 1 / -1; } .install.card .btn { flex: 1; }
 .steps.one { grid-template-columns: 1fr; } .steps.one h3 { margin: 4px 0 0; }
 .steps h3 svg { width: 20px; height: 20px; vertical-align: -3px; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }

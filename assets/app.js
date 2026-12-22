@@ -146,6 +146,8 @@ const isPhone = matchMedia('(pointer: coarse)').matches;
 const isApp = matchMedia('(display-mode: standalone)').matches || navigator.standalone === true;
 let installEvent = null;
 const canInstall = () => isPhone && !isApp && !store.get('installed', false);
+// Closing the card on the home page hides it for three months. The button under More stays.
+const cardHidden = () => { const t = new Date(store.get('install.closed', 0)); t.setMonth(t.getMonth() + 3); return now() < t; };
 addEventListener('beforeinstallprompt', e => {
   if (!isPhone) return;
   e.preventDefault();
@@ -242,11 +244,12 @@ function home() {
 </section>
 
 <div class="wrap">
-  ${canInstall() && !store.get('install.later', false) ? `
+  ${canInstall() && !cardHidden() ? `
   <section class="install card">
     <img src="assets/icon-192.png" alt="" width="52" height="52">
     <div><h2>Keep it on your phone</h2><p>Opens like an app, from its own icon.</p></div>
-    <div class="btns"><button class="btn main sm" data-act="install">Install</button><button class="btn sm" data-act="install-later">Not now</button></div>
+    <div class="btns"><button class="btn main sm" data-act="install">Install</button></div>
+    <button class="x" data-act="install-close" aria-label="Hide this for three months"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg></button>
   </section>` : ''}
   ${open && hasFile ? `
   <section>
@@ -625,7 +628,7 @@ document.addEventListener('click', e => {
   else if (d.act === 'close') sheet.close();
   else if (d.act === 'share') shareFour();
   else if (d.act === 'install') install();
-  else if (d.act === 'install-later') { store.set('install.later', true); hideInstall(); toast('You can still install it under More'); }
+  else if (d.act === 'install-close') { store.set('install.closed', +now()); hideInstall(); toast('Hidden. You can still install it under More.'); }
   else if (d.act === 'copy-site') copySite();
   else if (d.act === 'take-shared') { four = shared; shared = null; saveFour(); render(true); }
   else if (d.act === 'drop-shared') { shared = null; render(true); }
