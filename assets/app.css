@@ -151,6 +151,14 @@ table, .val, .form b, .tnum { font-variant-numeric: tabular-nums; }
   .champ { grid-template-columns: 1fr auto; align-items: center; padding: 28px 32px; }
 }
 
+/* ---------- install ---------- */
+.install .btns { justify-content: flex-start; margin-top: 14px; }
+.install.card { background: var(--card); border: 1px solid var(--line); border-radius: 18px; padding: 16px; margin-top: 28px; display: grid; grid-template-columns: 52px 1fr; gap: 0 14px; align-items: center; }
+.install.card img { border-radius: 12px; } .install.card h2 { font-size: 18px; } .install.card p { color: var(--soft); }
+.install.card .btns { grid-column: 1 / -1; } .install.card .btn { flex: 1; }
+.steps.one { grid-template-columns: 1fr; } .steps.one h3 { margin: 4px 0 0; }
+.steps h3 svg { width: 20px; height: 20px; vertical-align: -3px; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
+
 /* ---------- people ---------- */
 .av { position: relative; flex: none; width: 42px; height: 42px; border-radius: 50%; overflow: hidden; background: var(--straw); display: grid; place-items: center; }
 .av i { font: 700 14px/1 var(--body); color: #1B1424; }
