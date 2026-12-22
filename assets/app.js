@@ -93,22 +93,38 @@ document.addEventListener('error', e => { if (e.target.matches && e.target.match
 
 /* ---------- preferences ---------- */
 let four = store.get('four.' + cur.id, []).filter(id => R[id] && R[id].rank);
-// The switch only holds for the results that were out when it was turned off. New ones turn it back on,
-// so nobody sees a fresh result without asking for it.
-const outNow = () => `${SEASON.year} ${cur.id} ${Object.values(file.bouts).flat().filter(b => b[3]).length} ${Object.values(file.daily).flat().length}`;
-const shieldNow = () => store.get('spoilers', null) !== outNow();
-let shield = shieldNow();
-let seen = {};          // what was opened while the shield is on: 5 (results), 'rec5' (records), 'race5', 'form4227' (a rikishi), 'league'
+// Nothing is spoiled: a result only shows for days this visitor has marked as watched, or bouts they opened one by one.
+// { days: { 5: 21 }, bouts: { 6: ['Onosato'] } }: the number of results a day had when it was marked, and the east side
+// of each opened bout. If more results land on a marked day, it counts as unwatched again until marked anew.
+const WATCH_KEY = 'watched.' + SEASON.year + cur.id;
+const marks = { days: {}, bouts: {}, ...store.get(WATCH_KEY, {}) };
+const saveMarks = () => store.set(WATCH_KEY, marks);
+const decided = d => (file.bouts[d] || []).filter(b => b[3]).length;
+const isOpen = (b, d) => !!b[3] && (watched(d) || (marks.bouts[d] || []).includes(b[0]));
+const watched = d => decided(d) > 0 && (marks.days[d] >= decided(d));
+// Everything that adds days up (records, the race, points) stops before the first day not watched yet.
+const watchedTo = () => { let d = 0; while (watched(d + 1)) d++; return d; };
+const behind = () => watchedTo() < Yusho.lastDay(file);
+function mark(d) { marks.days[d] = decided(d); delete marks.bouts[d]; }
+function markTo(d) { for (let k = 1; k <= d; k++) if (decided(k)) mark(k); saveMarks(); }
+function openBout(d, east) {
+  const list = marks.bouts[d] = [...(marks.bouts[d] || []), east];
+  const all = file.bouts[d];
+  if (all.every(b => b[3] && list.includes(b[0]))) { mark(d); toast(`That was day ${d}. Records now include it.`); }
+  saveMarks();
+}
 const saveFour = () => store.set('four.' + cur.id, four);
 
 /* ---------- season maths ---------- */
-// Points of the basho on now are results too, so they stay out of every table until the visitor asks.
-const leagueHidden = () => shield && !seen.league && Object.values(file.daily).some(d => d.length);
+// Points of the basho on now are results too: they count up to the last day watched.
+const pointsTo = b => b === cur ? watchedTo() : 15;
+const hiddenPoints = () => Object.values(file.daily).some(d => d.length > watchedTo());
 function seasonNow() {
   const season = { year: SEASON.year, bashos: SEASON.bashos.map(b => b.id), results: {}, notes: {} };
-  withFile.filter(b => b !== cur || !leagueHidden()).forEach(b => {
+  withFile.forEach(b => {
     const f = BASHO_FILES[b.id];
-    Object.entries(f.daily).forEach(([m, days]) => {
+    Object.entries(f.daily).forEach(([m, all]) => {
+      const days = all.slice(0, pointsTo(b));
       if (!days.length) return;
       const e = season.results[m] || (season.results[m] = { scores: {}, teams: {} });
       e.scores[b.id] = days.reduce((a, x) => a + (x || 0), 0);
@@ -118,7 +134,7 @@ function seasonNow() {
   return season;
 }
 const seasons = () => [seasonNow(), ...PAST_SEASONS];
-const leagueNote = () => leagueHidden() ? `<div class="empty-box"><h2>${cur.name} points are hidden</h2><p>They give away the latest results.</p><button class="btn sm main" data-act="reveal-league">Show the points</button></div>` : '';
+const leagueNote = () => !hiddenPoints() ? '' : `<div class="empty-box"><h2>${watchedTo() ? `Points after day ${watchedTo()}` : cur.name + ' points are hidden'}</h2><p>${watchedTo() ? 'Newer ones stay hidden until you mark those days as watched.' : 'They show up as you mark days as watched under Bouts.'}</p><button class="btn sm" data-act="show-all">Show everything so far</button></div>`;
 const total = e => Object.values(e.scores).reduce((a, x) => a + x, 0);
 const placeIn = (list, v, get) => 1 + list.filter(x => get(x) > v).length;
 
@@ -209,10 +225,15 @@ async function copySite() {
 const postedDays = () => Object.keys(file.bouts).map(Number).sort((a, b) => a - b);
 // The last day with results. It stays there overnight: the next day only takes over with its first result.
 const latestDay = () => Yusho.lastDay(file) || postedDays()[0] || null;
+// Where this visitor should go on: the first day not watched, if they keep track at all.
+const nextToWatch = () => watchedTo() && behind() ? watchedTo() + 1 : null;
 function latestButtons() {
   const d = latestDay(); if (!d) return '';
-  const played = Yusho.lastDay(file) > 0, which = cur === target ? '' : cur.name + ' ';
-  return `<a class="btn${state(target) === 'next' && cur === target ? '' : ' main'}" href="#bouts/${d}">${which}Day ${d} ${played ? 'results' : 'bouts'}</a>
+  const next = nextToWatch(), played = Yusho.lastDay(file) > 0, which = cur === target ? '' : cur.name + ' ';
+  const main = state(target) === 'next' && cur === target ? '' : ' main';
+  if (next && next < d) return `<a class="btn${main}" href="#bouts/${next}">${which}Go on with day ${next}</a>
+        <a class="btn" href="#bouts/${d}">Latest, day ${d}</a>`;
+  return `<a class="btn${main}" href="#bouts/${d}">${which}Day ${d} ${played ? 'results' : 'bouts'}</a>
         ${played && file.bouts[d + 1] ? `<a class="btn" href="#bouts/${d + 1}">Day ${d + 1} bouts</a>` : ''}`;
 }
 
@@ -438,21 +459,17 @@ function rikishi(id) {
 
 // The basho on now, bout by bout. A result like any other, so it follows the switch.
 function thisBasho(id) {
-  const through = Yusho.lastDay(file), name = R[id].name;
-  if (!through) return '';
-  const head = `<h3>${cur.name} ${SEASON.year}</h3>`;
-  if (shield && !seen['form' + id]) return `${head}<p>Hidden, so nothing is spoiled.</p><button class="btn sm" data-form="${id}">Show his results</button>`;
-  const rows = [];
-  for (let d = 1; d <= through; d++) {
+  const last = Math.max(0, ...postedDays()), to = watchedTo(), name = R[id].name, rows = [];
+  for (let d = 1; d <= last; d++) {
     const list = file.bouts[d]; if (!list) continue;
     const b = list.find(x => x[0] === name || x[1] === name);
-    if (!b) { if (R[id].rank) rows.push(`<li><span>Day ${d}</span><span>Absent</span><b>–</b><span></span></li>`); continue; }
-    const east = b[0] === name, won = b[3] === (east ? 'e' : 'w');
-    rows.push(`<li><span>Day ${d}</span><span>${esc(east ? b[1] : b[0])}</span><b>${b[3] ? (won ? 'Won' : 'Lost') : 'To come'}</b><span>${esc(b[4] || '')}</span></li>`);
+    if (!b) { if (R[id].rank) rows.push(`<li><span>Day ${d}</span><span>No bout</span><b>–</b><span></span></li>`); continue; }
+    const east = b[0] === name, open = isOpen(b, d), won = b[3] === (east ? 'e' : 'w');
+    rows.push(`<li><span>Day ${d}</span><span>${esc(east ? b[1] : b[0])}</span><b>${open ? (won ? 'Won' : 'Lost') : ''}</b><span>${open ? esc(b[4] || '') : b[3] ? 'not watched' : 'to come'}</span></li>`);
   }
   if (!rows.length) return '';
-  const rec = R[id].rank ? recText(Yusho.records(file, through, NAMES)[name]) : '';
-  return `${head}${rec ? `<p><strong>${rec}</strong> after day ${through}</p>` : ''}<ul class="mlist now">${rows.join('')}</ul>`;
+  const rec = R[id].rank && to ? recText(Yusho.records(file, to, NAMES)[name]) : '';
+  return `<h3>${cur.name} ${SEASON.year}</h3>${rec ? `<p><strong>${rec}</strong> after day ${to}</p>` : ''}<ul class="mlist now">${rows.join('')}</ul>`;
 }
 
 // The whole JSA portrait. Opens from the picture in the profile.
@@ -476,7 +493,10 @@ const names = list => list.length < 3 ? list.join(' and ') : list.slice(0, -1).j
 const tag = (n, d) => { const p = pickers(n, d); return p.length ? ` <span class="pick">${p.map(esc).join(', ')}</span>` : ''; };
 
 function raceHtml() {
-  const through = Yusho.lastDay(file), m = Yusho.math(file, through, NAMES);
+  const through = watchedTo();
+  // For the race, later bouts are drawn but not decided.
+  const known = { ...file, bouts: Object.fromEntries(Object.entries(file.bouts).map(([d, l]) => [d, d <= through ? l : l.map(b => [b[0], b[1], b[2], ''])])) };
+  const m = Yusho.math(known, through, NAMES);
   if (!m) return '';
   const wd = r => `${r.name}${tag(r.name, Math.min(15, through + 1))}`;
   const some = rows => rows.length <= 6 ? rows.map(wd).join(', ')
@@ -509,35 +529,45 @@ function raceHtml() {
     return `<li class="${dead ? 'dead' : ''}"><b>${p[0].w}-${p[0].l}</b><div>${some(p)}${out.length ? `<span class="out">Lost today: ${out.map(r => r.name).join(', ')}</span>` : ''}</div></li>`; }).join('')}</ul>
   ${lines.length ? `<h3>${m.left ? 'What can still happen' : 'How it ended'}</h3><ul class="plain">${lines.map(l => `<li>${l}</li>`).join('')}</ul>` : ''}</section>`;
 }
-function boutCard(b, d, rec, hide, hideRec) {
-  const [e, w, h2h, win, kim, note] = b;
+function boutCard(b, d, rec, next) {
+  const [e, w, h2h, win, kim, note] = b, hide = !isOpen(b, d);
   const side = (n, s) => {
-    const r = byName[n] || { name: n }, c = hide || !win ? '' : win === s ? ' won' : ' lost', x = rec[n] || { w: 0, l: 0, a: 0 };
-    const inner = `${avatar(r)}<span class="who"><strong>${esc(n)}</strong><span>${[rankOf(n), hideRec || d === 1 || !r.rank ? '' : recText(x)].filter(Boolean).join(', ')}</span>${tag(n, d)}</span>`;
+    const r = byName[n] || { name: n }, c = hide || !win ? '' : win === s ? ' won' : ' lost', x = (rec && rec[n]) || { w: 0, l: 0, a: 0 };
+    const inner = `${avatar(r)}<span class="who"><strong>${esc(n)}</strong><span>${[rankOf(n), !rec || !r.rank ? '' : recText(x)].filter(Boolean).join(', ')}</span>${tag(n, d)}</span>`;
     return r.rank || r.low ? `<button class="cell ${s}${c}" data-r="${r.id}">${inner}</button>` : `<span class="cell ${s}${c}">${inner}</span>`;
   };
-  return `<li class="bout">${side(e, 'e')}<span class="mid">${win && !hide ? `<b>${win === 'e' ? '◀' : '▶'}</b><span class="sr">${esc(win === 'e' ? e : w)} won</span><span>${esc(kim || '')}</span>` : `<b>${esc(h2h || '0-0')}</b><span>head to head</span>`}</span>${side(w, 'w')}${note ? `<p>${esc(note)}</p>` : ''}</li>`;
+  return `<li class="bout${next ? ' next' : ''}">${next ? '<p class="up">Up next</p>' : ''}${side(e, 'e')}<span class="mid">${win && !hide ? `<b>${win === 'e' ? '◀' : '▶'}</b><span class="sr">${esc(win === 'e' ? e : w)} won</span><span>${esc(kim || '')}</span>` : `<b>${esc(h2h || '0-0')}</b><span>head to head</span>${win ? `<button class="open" data-open="${esc(e)}" aria-label="Show the result of ${esc(e)} against ${esc(w)}">Result</button>` : ''}`}</span>${side(w, 'w')}${note && !hide ? `<p>${esc(note)}</p>` : ''}</li>`;
 }
+let order = store.get('order', 'fought');
 function bouts() {
-  const posted = postedDays();
-  if (day === null || !file.bouts[day]) day = latestDay();
+  const posted = postedDays(), to = watchedTo();
+  if (day === null || !file.bouts[day]) day = nextToWatch() || latestDay();
   const strip = `<div class="days" role="group" aria-label="Day">${Array.from({ length: 15 }, (_, i) => i + 1).map(d =>
-    `<button data-day="${d}" ${file.bouts[d] ? '' : 'disabled'} aria-pressed="${d === day}"><b>${d}</b><span>${dayDate(cur, d, { weekday: 'short' })}</span></button>`).join('')}</div>`;
+    `<button data-day="${d}" ${file.bouts[d] ? '' : 'disabled'} aria-pressed="${d === day}"><b>${d}</b><span>${watched(d) ? '<svg viewBox="0 0 24 24" role="img" aria-label="Watched"><path d="M5 13l4 4L19 7"/></svg>' : dayDate(cur, d, { weekday: 'short' })}</span></button>`).join('')}</div>`;
   let body;
   if (!posted.length) {
-    body = `<div class="empty-box"><h2>No bouts yet</h2><p>The Sumo Association usually posts days 1 and 2 together, two days before the start. For ${cur.name} that is ${dayDate(cur, -1, { weekday: 'long', day: 'numeric', month: 'long' })}. After that, each new day appears here the evening before.</p>
+    body = `<div class="empty-box"><h2>No bouts yet</h2><p>The Sumo Association usually posts days 1 and 2 together, two days before the start. For ${cur.name} that is ${dayDate(cur, -1, { weekday: 'long', day: 'numeric', month: 'long' })}. After that, each new day appears here the day before.</p>
       <a class="btn main" href="#banzuke">Scout the banzuke</a></div>`;
   } else {
-    const list = file.bouts[day], done = list.some(b => b[3]), hide = shield && done && !seen[day];
-    // Records going into a day give away the days before it, so they are a spoiler too.
-    const hideRec = shield && !seen[day] && !seen['rec' + day], through = Yusho.lastDay(file);
-    body = `<div class="bouts-head"><h2>Day ${day}, ${dayDate(cur, day)}</h2>${hide ? `<button class="btn sm main" data-act="reveal">Show results</button>` : hideRec && day > 1 ? `<button class="btn sm" data-act="reveal-rec">Show records</button>` : ''}</div>
-    <ul class="bouts">${list.map(b => boutCard(b, day, Yusho.records(file, day - 1, NAMES), hide, hideRec)).join('')}</ul>
-    ${hideRec ? '' : '<p class="cap">Records are from before the bout.</p>'}
-    ${!through ? '' : shield && !seen['race' + through] ? '<div class="empty-box"><h2>The yūshō race is hidden</h2><p>It gives away the latest results.</p><button class="btn sm" data-act="reveal-race">Show it anyway</button></div>' : raceHtml()}`;
+    // Bouts are listed from the top down. On TV they come from the bottom up.
+    const list = order === 'fought' ? [...file.bouts[day]].reverse() : file.bouts[day];
+    const some = decided(day) > 0, done = watched(day), upNext = some && !done ? [...file.bouts[day]].reverse().find(b => !isOpen(b, day)) : null;
+    // Going into this day, but never past what was watched.
+    const recTo = Math.min(day - 1, to), rec = recTo ? Yusho.records(file, recTo, NAMES) : null;
+    const skipped = []; for (let d = to + 1; d < day; d++) if (decided(d) && !watched(d)) skipped.push(d);
+    const said = skipped.length > 2 ? `days ${skipped[0]} to ${skipped[skipped.length - 1]}` : `day${skipped.length > 1 ? 's' : ''} ${skipped.join(' and ')}`;
+    const finish = some && !done ? `<div class="btns finish"><button class="btn main" data-act="watched">I have watched day ${day}</button>${skipped.length ? `<button class="btn" data-act="watched-to">Days 1 to ${day}, all of them</button>` : ''}</div><p class="cap">This shows the results of the day and adds them to the records, the race and the points.</p>` : '';
+    body = `<div class="bouts-head"><h2>Day ${day}, ${dayDate(cur, day)}</h2>${done ? '<button class="btn sm" data-act="unwatch">Hide again</button>' : ''}</div>
+    ${skipped.length ? `<p class="note">You have not watched ${said} yet, so records here are ${to ? `from after day ${to}` : 'left out'}. <button class="link" data-day="${skipped[0]}">Go to day ${skipped[0]}</button></p>` : ''}
+    <div class="seg" role="group" aria-label="Order">${[['fought', 'As fought'], ['top', 'Top bout first']].map(([k, l]) => `<button data-order="${k}" aria-pressed="${k === order}">${l}</button>`).join('')}</div>
+    <ul class="bouts">${list.map(b => boutCard(b, day, rec, b === upNext)).join('')}</ul>
+    ${rec && !skipped.length ? `<p class="cap">Records are from after day ${recTo}.</p>` : ''}
+    ${finish}
+    ${to ? raceHtml() : ''}
+    ${behind() ? `<p class="cap all"><button class="link" data-act="show-all">Show everything so far</button>, up to day ${Yusho.lastDay(file)}. Newer results stay hidden.</p>` : ''}`;
   }
   return `<div class="wrap page"><h1>${cur.name} bouts</h1>
-  <label class="switch"><input type="checkbox" id="shield" ${shield ? 'checked' : ''}><i aria-hidden="true"></i><span><strong>No spoilers</strong><span>Results stay hidden until you ask. Turns back on when new ones land</span></span></label>
+  ${posted.length ? '<p class="lead">No spoilers: tap a bout for its result, or mark the whole day when you have watched it.</p>' : ''}
   ${strip}${body}
   ${posted.length ? '<p class="src">Bouts and results: <a href="https://www.sumo-api.com" target="_blank" rel="noopener">Sumo-API</a>. New results show up here by themselves.</p>' : ''}</div>`;
 }
@@ -587,9 +617,9 @@ function seasonView(season) {
   ${season.url ? `<a class="btn gap-top" href="${season.url}">Open the full ${season.year} archive</a>` : ''}`;
 }
 function dailyTable() {
-  const ids = Object.keys(file.daily); if (!ids.length) return '';
-  const n = Math.max(...ids.map(i => file.daily[i].length));
-  const rows = ids.map(id => ({ id, m: M[id], d: file.daily[id], total: file.daily[id].reduce((a, x) => a + x, 0) })).sort((a, b) => b.total - a.total);
+  const pts = Object.fromEntries(Object.entries(file.daily).map(([m, d]) => [m, d.slice(0, watchedTo())])), ids = Object.keys(pts);
+  const n = Math.max(0, ...ids.map(i => pts[i].length)); if (!n) return '';
+  const rows = ids.map(id => ({ id, m: M[id], d: pts[id], total: pts[id].reduce((a, x) => a + x, 0) })).sort((a, b) => b.total - a.total);
   return `<section><h2>${cur.name}, day by day</h2><div class="scroll" tabindex="0" role="region" aria-label="Daily points"><table><thead><tr><th>#</th><th class="l">Manager</th><th>Total</th>${Array.from({ length: n }, (_, i) => `<th>${i + 1}</th>`).join('')}</tr></thead><tbody>${rows.map(r => `<tr><td>${placeIn(rows, r.total, x => x.total)}</td><th class="l" scope="row">${mBtn(r)}</th><td><b>${r.total}</b></td>${Array.from({ length: n }, (_, i) => `<td>${r.d[i] === undefined ? '–' : r.d[i]}</td>`).join('')}</tr>`).join('')}</tbody></table></div></section>`;
 }
 function league() {
@@ -600,7 +630,7 @@ function league() {
   if (seg === 'all') {
     const rows = allTime();
     body = `<section>${flagsChart(rows)}<div class="scroll" tabindex="0" role="region" aria-label="All-time table"><table><thead><tr><th>#</th><th class="l">Manager</th><th>Points</th><th>Basho</th><th>Avg</th><th>Best</th><th>Basho titles</th><th>Sake</th></tr></thead><tbody>${rows.map(r => `<tr><td>${r.place}</td><th class="l" scope="row">${mBtn(r)}</th><td><b>${r.total}</b></td><td>${r.played}</td><td>${r.avg.toFixed(1)}</td><td>${r.best}</td><td>${r.titles || '–'}</td><td>${r.sake || '–'}</td></tr>`).join('')}</tbody></table></div><p class="cap">Every point since the league began in January 2026. Shared basho wins count for both.</p></section>`;
-  } else if (seg === String(SEASON.year) && !started && leagueHidden()) {
+  } else if (seg === String(SEASON.year) && !started && hiddenPoints()) {
     body = '';
   } else if (seg === String(SEASON.year) && !started) {
     const joined = Object.entries(file.teams), ids = joined.map(j => j[0]);
@@ -610,7 +640,7 @@ function league() {
     ${t26.length ? `<section><h2>Played last year, not in yet</h2><p class="lead">Tap a name for their ${PAST_SEASONS[0].year} record. New teams show up here after the next check of Fantasizr.</p><div class="chips">${t26.map(r => `<button class="chip" data-m="${r.id}">${esc(r.m.short)}</button>`).join('')}</div></section>` : ''}`;
   } else {
     const s = all.find(x => String(x.year) === seg);
-    body = (s === all[0] && !leagueHidden() ? dailyTable() : '') + seasonView(s);
+    body = (s === all[0] ? dailyTable() : '') + seasonView(s);
   }
   return `<div class="wrap page"><h1>League</h1><div class="seg" role="group" aria-label="Season">${segs.map(s => `<button data-seg="${s}" aria-pressed="${s === seg}">${s === 'all' ? 'All time' : s}</button>`).join('')}</div>${seg === String(SEASON.year) || seg === 'all' ? leagueNote() : ''}${body}</div>`;
 }
@@ -620,7 +650,7 @@ function manager(id) {
   const a = allTime().find(x => x.id === id);
   openSheet(`<h2 id="sheet-title">${esc(m.name)}</h2>${a ? `<dl class="facts big"><div><dt>Points</dt><dd>${a.total}</dd></div><div><dt>Basho played</dt><dd>${a.played}</dd></div><div><dt>Average</dt><dd>${a.avg.toFixed(1)}</dd></div><div><dt>Best basho</dt><dd>${a.best}</dd></div></dl>` : ''}
   ${file.teams[id] ? `<h3>${cur.name} ${SEASON.year}</h3><p>${esc(file.teams[id])}</p>` : ''}
-  ${leagueHidden() ? `<p>${cur.name} points are hidden. <button class="btn sm" data-act="reveal-league" data-back="${id}">Show the points</button></p>` : ''}
+  ${hiddenPoints() ? `<p class="cap">${watchedTo() ? `Points are from after day ${watchedTo()}, the last day you have watched.` : `${cur.name} points show up as you mark days as watched.`}</p>` : ''}
   ${parts.map(({ s, t, r }) => `<h3>${s.year}: ${ordinal(r.place)} of ${t.rows.length}</h3><ul class="mlist">${t.held.map(b => `<li><span>${bLabel(b)}</span><span>${r.scores[b] === undefined ? 'Did not play' : esc(r.teams[b] || '')}</span><b>${r.scores[b] === undefined ? '–' : r.scores[b]}</b><span>${r.places[b] ? ordinal(r.places[b]) : ''}</span></li>`).join('')}</ul>`).join('')}`);
 }
 
@@ -668,6 +698,7 @@ function render(keep) {
   if (!keep) scrollTo(0, 0);
   const d = $('.days [aria-pressed=true]'); if (d) d.parentNode.scrollLeft = d.offsetLeft - d.parentNode.clientWidth / 2 + 24;
 }
+const keepPlace = () => { const y = scrollY; render(true); scrollTo(0, y); };
 const refreshBody = () => { const b = $('#bz-body'); if (b) b.innerHTML = banzukeBody(); tray(); };
 
 addEventListener('hashchange', () => { if (sheet.open) sheet.close(); render(); $('#main').focus({ preventScroll: true }); });
@@ -676,7 +707,6 @@ document.addEventListener('click', e => {
   const b = e.target.closest('button'); if (!b) return;
   const d = b.dataset;
   if (d.photo) photo(d.photo);
-  else if (d.form) { seen['form' + d.form] = true; const y = sheet.scrollTop; rikishi(d.form); sheet.scrollTop = y; }
   else if (d.r) rikishi(d.r);
   else if (d.m) manager(d.m);
   else if (d.four) { if (toggleFour(d.four)) { rikishi(d.four); $('[data-four]', sheet).focus(); refreshBody(); } }
@@ -696,19 +726,19 @@ document.addEventListener('click', e => {
   else if (d.act === 'copy-site') copySite();
   else if (d.act === 'take-shared') { four = shared; shared = null; saveFour(); render(true); }
   else if (d.act === 'drop-shared') { shared = null; render(true); }
-  else if (d.act === 'reveal-rec') { seen['rec' + day] = true; render(true); }
-  else if (d.act === 'reveal-league') { seen.league = true; render(true); if (d.back) manager(d.back); }
-  else if (d.act === 'reveal') { seen[day] = true; render(true); }
-  else if (d.act === 'reveal-race') { seen['race' + Yusho.lastDay(file)] = true; render(true); }
+  else if (d.open) { openBout(day, d.open); keepPlace(); const n = $('.bout.next .open'); if (n) n.focus({ preventScroll: true }); }
+  else if (d.order) { order = d.order; store.set('order', order); keepPlace(); }
+  else if (d.act === 'watched') { mark(day); saveMarks(); keepPlace(); toast(`Day ${day} is marked as watched`); }
+  else if (d.act === 'watched-to') { markTo(day); keepPlace(); toast(`Days 1 to ${day} are marked as watched`); }
+  else if (d.act === 'show-all') { markTo(Yusho.lastDay(file)); keepPlace(); }
+  else if (d.act === 'unwatch') { delete marks.days[day]; delete marks.bouts[day]; saveMarks(); keepPlace(); }
 });
 document.addEventListener('input', e => {
   if (e.target.id === 'q') { view.q = e.target.value; refreshBody(); }
   if (e.target.id === 'sort') { view.sort = e.target.value; refreshBody(); }
-  if (e.target.id === 'shield') { shield = e.target.checked; seen = {}; store.set('spoilers', shield ? null : outNow()); render(true); $('#shield').focus(); }
 });
 /* ---------- results that arrive while the page is open ---------- */
 async function refresh(ids = [cur.id]) {
-  const before = outNow();
   let changed = false;
   await Promise.all(ids.map(async id => {
     try {
@@ -722,12 +752,8 @@ async function refresh(ids = [cur.id]) {
   }));
   if (!changed) return;
   file = BASHO_FILES[cur.id];
-  if (outNow() !== before) {
-    shield = shieldNow(); seen = {};
-    if (sheet.open && shield) sheet.close();   // an open profile would still show what was revealed before
-  }
-  const { page } = route(), y = scrollY;
-  if (page !== 'banzuke' && page !== 'more') { render(true); scrollTo(0, y); }
+  const { page } = route();
+  if (page !== 'banzuke' && page !== 'more') keepPlace();
 }
 const resultsDue = () => { const d = bashoDay(cur); return d >= -2 && d <= 16; };
 setInterval(() => { if (!document.hidden && resultsDue()) refresh(); }, 600000);

@@ -33,8 +33,11 @@ By hand, only to correct something, in the basho file:
 
 Someone new on Fantasizr appears under the name they use there. Give them a line in `data/managers.js` for a short name and colour.
 
-Results stay hidden until a visitor asks for them: bouts, records, the yūshō race, this basho on a rikishi's page, and league
-points. Turning "No spoilers" off only lasts until new results land.
+### No spoilers
+
+People watch in the evening, sometimes days late, so a result only shows once the visitor says they have seen it: bout by bout,
+or a whole day marked as watched. Records, the yūshō race, league points and rikishi pages count up to the last day before the
+first unwatched one. New results are never shown by themselves. The marks are kept in the visitor's own browser.
 
 ## New basho
 
