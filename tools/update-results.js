@@ -1,7 +1,7 @@
 // Fetches new bouts, results and Fantasizr points into data/live/<year>-<basho>.json. Runs by itself during a basho,
-// see .github/workflows/results.yml. From 12:00 in Budapest it asks once an hour until the day's results,
-// the next day's bouts and the day's points are all in, then not again until tomorrow.
-// Between the banzuke and the first day it only looks at noon who has joined the league.
+// see .github/workflows/results.yml. Budapest time: from 12:00 it asks once an hour until the day's results
+// and the next day's bouts are in, and from 15:00 until the day's Fantasizr points are in. Then not again until tomorrow.
+// Between the banzuke and the first day it only looks at 15:00 who has joined the league.
 // By hand, at any hour: node tools/update-results.js --now
 // Sources: sumo-api.com for the bouts, fantasizr.com for the league
 const fs = require('fs'), path = require('path');
@@ -10,6 +10,7 @@ const Yusho = require('../assets/yusho.js');
 const Fantasizr = require('./fantasizr.js');
 const API = 'https://www.sumo-api.com/api';
 const DAY = 864e5;
+const BOUTS_FROM = 12, POINTS_FROM = 15;   // hours in Budapest
 
 const complete = list => !!list && list.length > 0 && list.every(b => b[3]);
 const samePair = (a, b) => a[0] === b[0] && a[1] === b[1];
@@ -134,7 +135,8 @@ async function main(now) {
     throw new Error(`${b.name} is on, but data/${SEASON.year}/${b.id}.js does not exist`);
   }
   const idToName = Object.fromEntries(Object.entries(RIKISHI_RAW).map(([id, l]) => [id, l.split('|')[0]]));
-  if (!now && parseInt(hour) < 12) return console.log('Too early.');
+  const h = parseInt(hour);
+  if (!now && h < BOUTS_FROM) return console.log('Too early.');
   const file = BASHO_FILES[b.id];
   const names = new Set([...file.banzuke, ...(file.juryo || [])].flatMap(r => r.slice(1)).filter(Boolean).map(id => idToName[id]));
   const out = path.join(root, `data/live/${SEASON.year}-${b.id}.json`);
@@ -142,7 +144,7 @@ async function main(now) {
   const live = before ? JSON.parse(before) : { bouts: {}, visitors: {}, playoff: null };
   // Days 1 and 2 are drawn two days before the start, which is day -1.
   const wantBouts = day >= -1 && (now || !boutsDone(day, live));
-  const wantPoints = now || !pointsDone(day, live) || (day < 1 && parseInt(hour) === 12);
+  const wantPoints = now || (h >= POINTS_FROM && !pointsDone(day, live)) || (day < 1 && h === POINTS_FROM);
   if (!wantBouts && !wantPoints) return console.log('Nothing to ask for.');
 
   // One source being down must not hold up the other.

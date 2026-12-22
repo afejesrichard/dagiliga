@@ -17,11 +17,11 @@ The page at [dagiliga.site](https://dagiliga.site), served from `main` by GitHub
 
 Everything goes into the basho file. Records, standings, the yūshō race, the countdown and the current day work themselves out.
 
-**Bouts, results, points and line-ups arrive by themselves.** At 12:00 Budapest time the Results workflow
-(`.github/workflows/results.yml`) asks [Sumo-API](https://www.sumo-api.com) for the day's results and the next day's bouts, and
-Fantasizr's public league page for teams, points and line-ups. It saves them in `data/live/` and rebuilds the site. If anything
-is missing it asks again every hour, and stops for the day once everything is in. Between the banzuke and day 1 it only looks at
-noon who has joined. To run it at once: Actions, Results, Run workflow.
+**Bouts, results, points and line-ups arrive by themselves.** The Results workflow (`.github/workflows/results.yml`)
+asks [Sumo-API](https://www.sumo-api.com) at 12:00 Budapest time for the day's results and the next day's bouts, and Fantasizr's
+public league page at 15:00 for teams, points and line-ups. It saves them in `data/live/` and rebuilds the site. If anything is
+missing it asks again every hour, and stops for the day once everything is in. Between the banzuke and day 1 it only looks at
+15:00 who has joined. To run it at once: Actions, Results, Run workflow.
 
 By hand, only to correct something, in the basho file:
 
