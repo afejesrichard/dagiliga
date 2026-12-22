@@ -3,8 +3,8 @@
 const fs = require('fs'), path = require('path');
 const read = f => fs.readFileSync(path.join(__dirname, '..', f), 'utf8');
 const files = fs.readdirSync(path.join(__dirname, '../data/2027')).map(f => 'data/2027/' + f);
-const D = new Function(['data/rikishi.js', 'data/managers.js', 'data/season-2027.js', 'data/news.js', ...files].map(read).join('\n')
-  + '\nreturn { RIKISHI_RAW, MANAGERS, SEASON, BASHO_FILES, NEWS };')();
+const D = new Function(['data/rikishi.js', 'data/managers.js', 'data/season-2027.js', 'data/news.js', 'data/glossary.js', ...files].map(read).join('\n')
+  + '\nreturn { RIKISHI_RAW, MANAGERS, SEASON, BASHO_FILES, NEWS, GLOSSARY, EVERYDAY };')();
 const Live = require('../assets/live.js');
 const problems = [];
 const managers = new Set(D.MANAGERS.map(m => m.id));
@@ -44,7 +44,12 @@ for (const n of D.NEWS) {
   if (!D.RIKISHI_RAW[n.id]) bad(`no profile for ${n.id}`);
   if (!/^\d{4}-\d\d-\d\d$/.test(n.date) || isNaN(new Date(n.date))) bad(`date "${n.date}"`);
   if (!n.title || !n.text || !n.src) bad('title, text or src is missing');
+  if (!Array.isArray(n.more) || !n.more.length) bad('the longer story (more) is missing');
   if (n.after && !(D.SEASON.bashos.some(b => b.id === n.after[0]) && n.after[1] >= 1 && n.after[1] <= 15)) bad(`after "${n.after}"`);
 }
+const words = D.GLOSSARY.map(g => g[0]);
+if (new Set(words).size !== words.length) problems.push('glossary: a word is there twice');
+D.GLOSSARY.forEach(([w, t]) => { if (!w || !t) problems.push(`glossary: "${w}" has no explanation`); });
+D.EVERYDAY.forEach(w => { if (!words.includes(w)) problems.push(`glossary: "${w}" is in EVERYDAY but not in the list`); });
 console.log(problems.length ? problems.join('\n') : 'All good.');
 process.exit(problems.length ? 1 : 0);

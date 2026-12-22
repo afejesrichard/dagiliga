@@ -274,7 +274,41 @@ function tick() {
 // News that gives away something from the basho on show waits until this visitor has watched that far.
 const newsNow = () => NEWS.filter(n => R[n.id] && !(n.after && n.after[0] === cur.id && watchedTo() < n.after[1]))
   .sort((a, b) => a.date < b.date ? 1 : a.date > b.date ? -1 : 0);
-const newsList = list => `<ul class="news">${list.map(n => `<li><button data-r="${n.id}">${avatar(R[n.id], 'lg')}<span><strong>${esc(n.title)}</strong><span>${esc(n.text)}</span><time datetime="${n.date}">${fmtDay(n.date)}</time></span></button></li>`).join('')}</ul>`;
+const newsList = list => `<ul class="news">${list.map(n => `<li><button data-r="${n.id}" aria-label="${esc(R[n.id].name)}, profile">${avatar(R[n.id], 'lg')}</button><button class="story" data-news="${NEWS.indexOf(n)}"><strong>${esc(n.title)}</strong><span>${esc(n.text)}</span><time datetime="${n.date}">${fmtDay(n.date)}</time></button></li>`).join('')}</ul>`;
+
+/* ---------- glossary ---------- */
+// Spelling as written -> entry. Longer spellings first, so that "winning record" is not cut short by a shorter word.
+const TERMS = new Map(GLOSSARY.filter(g => !EVERYDAY.includes(g[0])).flatMap(g => [g[0], ...g.slice(2)].map(w => [w.toLowerCase(), g])));
+const TERM_RE = new RegExp(`(?<![\\p{L}])(${[...TERMS.keys()].sort((a, b) => b.length - a.length).join('|')})(?![\\p{L}])`, 'giu');
+// Escapes the text and marks each term once; `seen` is shared by the texts of one pop-up.
+const withTerms = (text, seen) => text.split(TERM_RE).map((t, i) => {
+  const g = i % 2 && TERMS.get(t.toLowerCase());
+  if (!g || seen.has(g)) return esc(t);
+  seen.add(g);
+  return `<button class="term" data-term="${GLOSSARY.indexOf(g)}" aria-expanded="false">${esc(t)}</button>`;
+}).join('');
+let termOn = null;
+function hideTerm() { if (!termOn) return false; termOn.setAttribute('aria-expanded', 'false'); termOn = null; const t = $('.tip', sheet); if (t) t.remove(); return true; }
+function showTerm(b) {
+  const was = termOn; hideTerm(); if (was === b) return;
+  const [word, text] = GLOSSARY[b.dataset.term], tip = document.createElement('div');
+  tip.className = 'tip'; tip.setAttribute('role', 'status');
+  sheet.append(tip);
+  tip.innerHTML = `<strong>${esc(word)}</strong> ${esc(text)}`;
+  // Under the word, or above it when there is no room, and never past the edge of the screen.
+  const at = b.getClientRects()[0], w = tip.offsetWidth, h = tip.offsetHeight, below = at.bottom + 8 + h < innerHeight - 8;
+  tip.style.left = Math.max(12, Math.min(at.left + at.width / 2 - w / 2, document.documentElement.clientWidth - w - 12)) + 'px';
+  tip.style.top = (below ? at.bottom + 8 : at.top - h - 8) + 'px';
+  termOn = b; b.setAttribute('aria-expanded', 'true');
+}
+
+function story(n) {
+  const seen = new Set(), body = n.more.map(p => `<p>${withTerms(p, seen)}</p>`).join(''), title = withTerms(n.title, seen);
+  openSheet(`<h2 id="sheet-title">${title}</h2><p class="cap">${fmtDay(n.date)}</p>
+  <div class="prose">${body}</div>
+  <div class="btns"><button class="btn" data-r="${n.id}">${avatar(R[n.id])}${esc(R[n.id].name)}'s profile</button></div>
+  <p class="cap">Source: <a href="${esc(n.src)}" target="_blank" rel="noopener">${esc(new URL(n.src).hostname.replace('www.', ''))}</a></p>`);
+}
 const HOME_NEWS = 5;   // the front page stays short, everything else is on #news
 function newsPage() {
   return `<div class="wrap page"><a class="more" href="#home">← Home</a><h1>News</h1>${newsList(newsNow())}</div>`;
@@ -440,7 +474,10 @@ function toast(t) { const el = $('#toast'); el.textContent = t; clearTimeout(toa
 
 /* ---------- rikishi sheet ---------- */
 const sheet = $('#sheet');
-function openSheet(html, cls = '') { sheet.className = `sheet ${cls}`; sheet.innerHTML = `<button class="x" data-act="close" aria-label="Close"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg></button>${html}`; if (!sheet.open) sheet.showModal(); sheet.scrollTop = 0; }
+sheet.addEventListener('cancel', e => { if (hideTerm()) e.preventDefault(); });   // Esc closes the explanation first, then the sheet
+sheet.addEventListener('scroll', () => hideTerm());
+sheet.addEventListener('close', () => hideTerm());
+function openSheet(html, cls = '') { hideTerm(); sheet.className = `sheet ${cls}`; sheet.innerHTML = `<button class="x" data-act="close" aria-label="Close"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg></button>${html}`; if (!sheet.open) sheet.showModal(); sheet.scrollTop = 0; }
 function rikishi(id) {
   const r = R[id], mine = four.includes(id), qa = RIKISHI_QA[id];
   const i = r.pos, prev = banz[i - 1], next = banz[i + 1];
@@ -679,6 +716,7 @@ function more() {
   return `<div class="wrap page"><h1>More</h1>
   <section><h2>Where to watch</h2><p class="lead">Estig csak kevés spoilert, plz :D</p><ul class="links">${WATCH.map(([u, t, d]) => `<li><a href="${u}" target="_blank" rel="noopener"><strong>${t}</strong><span>${d}</span></a></li>`).join('')}</ul></section>
   <section><h2>How points work</h2><ul class="score"><li><b>2</b><span>for every win by one of your four</span></li><li><b>1</b><span>extra for a kinboshi, a maegashira beating a yokozuna</span></li><li><b>1</b><span>extra for each special prize on the last day</span></li></ul><p>You field four rikishi and can swap between days. Points from all six basho add up, and the highest total in November gets the sake.</p></section>
+  <section><h2>Sumo words</h2><details class="words"><summary>All ${GLOSSARY.length} words explained</summary><dl>${GLOSSARY.map(([w, t]) => `<div><dt>${esc(w)}</dt><dd>${esc(t)}</dd></div>`).join('')}</dl></details></section>
   <section><h2>The ${past.year} season</h2><ul class="links"><li><a href="2026/"><strong>Season page</strong><span>Final table, awards, share cards and all Kyūshū bouts</span></a></li>${past.bashos.map(b => `<li><a href="2026/dagi_liga_${b}_2026.html"><strong>${bLabel(b)} report</strong><span>Day by day, ${byId(b).city}</span></a></li>`).join('')}</ul></section>
   ${canInstall() ? '<section class="install"><h2>On your phone</h2><p class="lead">Put Dagi Liga on your home screen and open it like an app.</p><div class="btns"><button class="btn main" data-act="install">Install</button></div></section>' : ''}
   <section><h2>Appearance</h2><div class="seg" role="group" aria-label="Theme">${[['dark', 'Dark'], ['light', 'Light'], ['auto', 'Automatic']].map(([k, l]) => `<button data-theme-set="${k}" aria-pressed="${k === theme}">${l}</button>`).join('')}</div></section>
@@ -713,11 +751,14 @@ const refreshBody = () => { const b = $('#bz-body'); if (b) b.innerHTML = banzuk
 
 addEventListener('hashchange', () => { if (sheet.open) sheet.close(); render(); $('#main').focus({ preventScroll: true }); });
 document.addEventListener('click', e => {
-  if (e.target === sheet) return sheet.close();
+  const term = e.target.closest('.term'); if (term) return showTerm(term);
+  const hadTerm = hideTerm();   // a tap anywhere else puts the explanation away, also on the explanation itself
+  if (e.target === sheet) return hadTerm || sheet.close();
   const b = e.target.closest('button'); if (!b) return;
   const d = b.dataset;
   if (d.photo) photo(d.photo);
   else if (d.r) rikishi(d.r);
+  else if (d.news) story(NEWS[d.news]);
   else if (d.m) manager(d.m);
   else if (d.four) { if (toggleFour(d.four)) { rikishi(d.four); $('[data-four]', sheet).focus(); refreshBody(); } }
   else if (d.filter) { view.filter = d.filter; document.querySelectorAll('[data-filter]').forEach(x => x.setAttribute('aria-pressed', x === b)); refreshBody(); }
