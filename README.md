@@ -6,7 +6,7 @@ The page at [dagiliga.site](https://dagiliga.site), served from `main` by GitHub
 |---|---|
 | `index.html`, `assets/` | The page itself. Normally no need to touch these during a season |
 | `data/2027/<basho>.js` | One file per basho: banzuke, league links, teams, bouts, points, line-ups |
-| `data/live/` | Bouts and results that arrive by themselves. Written by a workflow, do not edit |
+| `data/live/` | Bouts, results and points that arrive by themselves. Written by a workflow, do not edit |
 | `data/season-2027.js` | The six basho with dates and venues |
 | `data/rikishi.js`, `data/rikishi-qa.js` | Profiles from sumo.or.jp, and translated interviews |
 | `data/managers.js` | Everyone in the league, and results of finished seasons |
@@ -17,21 +17,24 @@ The page at [dagiliga.site](https://dagiliga.site), served from `main` by GitHub
 
 Everything goes into the basho file. Records, standings, the yūshō race, the countdown and the current day work themselves out.
 
-**Bouts and results arrive by themselves.** At 12:00 Budapest time the Results workflow (`.github/workflows/results.yml`)
-asks [Sumo-API](https://www.sumo-api.com) for the day's results and the next day's bouts, saves them in `data/live/` and
-rebuilds the site. If anything is missing it asks again every hour, and stops for the day once everything is in.
-To run it at once: Actions, Results, Run workflow.
+**Bouts, results, points and line-ups arrive by themselves.** At 12:00 Budapest time the Results workflow
+(`.github/workflows/results.yml`) asks [Sumo-API](https://www.sumo-api.com) for the day's results and the next day's bouts, and
+Fantasizr's public league page for teams, points and line-ups. It saves them in `data/live/` and rebuilds the site. If anything
+is missing it asks again every hour, and stops for the day once everything is in. Between the banzuke and day 1 it only looks at
+noon who has joined. To run it at once: Actions, Results, Run workflow.
 
-By hand:
+By hand, only to correct something, in the basho file:
 
-1. Points from Fantasizr: add the day to each manager's list in `daily`.
-2. Line-up changes: add the day it starts to `lineups`.
-3. Only if a day is wrong or missing: enter the whole day in the basho file, and it replaces the automatic one.
+1. A wrong or missing day: enter the whole day, and it replaces the automatic one.
    Top bout first: `bouts: { 1: [['Onosato', 'Yoshinofuji', '2-4', 'e', 'yorikiri'], ...] }`, with `'e'` or `'w'` for the winner's
    side and `'fusen'` for a default win.
-4. Run `node tools/check.js`, then commit.
+2. A manager's points or line-ups: fill in `daily` or `lineups` for that manager, all days so far.
+3. Run `node tools/check.js`, then commit.
 
-Results stay hidden until a visitor asks for them. Turning "No spoilers" off only lasts until new results land.
+Someone new on Fantasizr appears under the name they use there. Give them a line in `data/managers.js` for a short name and colour.
+
+Results stay hidden until a visitor asks for them: bouts, records, the yūshō race, this basho on a rikishi's page, and league
+points. Turning "No spoilers" off only lasts until new results land.
 
 ## New basho
 

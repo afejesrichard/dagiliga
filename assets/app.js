@@ -59,10 +59,16 @@ const byId = id => SEASON.bashos.find(b => b.id === id);
 const target = SEASON.bashos.find(b => state(b) !== 'done') || SEASON.bashos[SEASON.bashos.length - 1];
 const withFile = SEASON.bashos.filter(b => BASHO_FILES[b.id]);
 const cur = BASHO_FILES[target.id] ? target : withFile[withFile.length - 1];
-const base = BASHO_FILES[cur.id];
-const LIVE_URL = `data/live/${SEASON.year}-${cur.id}.json`;
-// The last results this browser saw, so the page opens with them and does not wait for the network.
-let file = Live.merge(base, store.get('live.' + SEASON.year + cur.id, null));
+// Automatic results and scores, laid over the basho files. The page opens with the last ones this browser saw
+// and does not wait for the network.
+const BASE = { ...BASHO_FILES };
+function applyLive(id, live) {
+  BASHO_FILES[id] = Live.merge(BASE[id], live);
+  // Someone new on Fantasizr shows up with their name there until they get a line in data/managers.js.
+  Object.entries(BASHO_FILES[id].managers || {}).forEach(([m, name]) => { M[m] = M[m] || { id: m, name, short: name.split(' ')[0], color: '#90be6d' }; });
+}
+withFile.forEach(b => applyLive(b.id, store.get('live.' + SEASON.year + b.id, null)));
+let file = BASHO_FILES[cur.id];
 
 const banz = [];   // every makuuchi rikishi in rank order, with today's rank attached
 file.banzuke.forEach(([rank, e, w]) => [['E', e], ['W', w]].forEach(([side, id]) => {
@@ -89,23 +95,30 @@ document.addEventListener('error', e => { if (e.target.matches && e.target.match
 let four = store.get('four.' + cur.id, []).filter(id => R[id] && R[id].rank);
 // The switch only holds for the results that were out when it was turned off. New ones turn it back on,
 // so nobody sees a fresh result without asking for it.
-const outNow = () => `${SEASON.year} ${cur.id} ${Object.values(file.bouts).flat().filter(b => b[3]).length}`;
+const outNow = () => `${SEASON.year} ${cur.id} ${Object.values(file.bouts).flat().filter(b => b[3]).length} ${Object.values(file.daily).flat().length}`;
 const shieldNow = () => store.get('spoilers', null) !== outNow();
 let shield = shieldNow();
-let seen = {};          // what was opened while the shield is on: 5 (results), 'rec5' (records), 'race5'
+let seen = {};          // what was opened while the shield is on: 5 (results), 'rec5' (records), 'race5', 'form4227' (a rikishi), 'league'
 const saveFour = () => store.set('four.' + cur.id, four);
 
 /* ---------- season maths ---------- */
-const seasonNow = { year: SEASON.year, bashos: SEASON.bashos.map(b => b.id), results: {}, notes: {} };
-withFile.forEach(b => {
-  const f = BASHO_FILES[b.id];
-  Object.entries(f.daily).forEach(([m, days]) => {
-    const e = seasonNow.results[m] || (seasonNow.results[m] = { scores: {}, teams: {} });
-    e.scores[b.id] = days.reduce((a, x) => a + (x || 0), 0);
+// Points of the basho on now are results too, so they stay out of every table until the visitor asks.
+const leagueHidden = () => shield && !seen.league && Object.values(file.daily).some(d => d.length);
+function seasonNow() {
+  const season = { year: SEASON.year, bashos: SEASON.bashos.map(b => b.id), results: {}, notes: {} };
+  withFile.filter(b => b !== cur || !leagueHidden()).forEach(b => {
+    const f = BASHO_FILES[b.id];
+    Object.entries(f.daily).forEach(([m, days]) => {
+      if (!days.length) return;
+      const e = season.results[m] || (season.results[m] = { scores: {}, teams: {} });
+      e.scores[b.id] = days.reduce((a, x) => a + (x || 0), 0);
+    });
+    Object.entries(f.teams).forEach(([m, t]) => { if (season.results[m]) season.results[m].teams[b.id] = t; });
   });
-  Object.entries(f.teams).forEach(([m, t]) => { if (seasonNow.results[m]) seasonNow.results[m].teams[b.id] = t; });
-});
-const SEASONS = [seasonNow, ...PAST_SEASONS];
+  return season;
+}
+const seasons = () => [seasonNow(), ...PAST_SEASONS];
+const leagueNote = () => leagueHidden() ? `<div class="empty-box"><h2>${cur.name} points are hidden</h2><p>They give away the latest results.</p><button class="btn sm main" data-act="reveal-league">Show the points</button></div>` : '';
 const total = e => Object.values(e.scores).reduce((a, x) => a + x, 0);
 const placeIn = (list, v, get) => 1 + list.filter(x => get(x) > v).length;
 
@@ -129,7 +142,7 @@ const finished = (season, b) => season.year !== SEASON.year || state(byId(b)) ==
 
 function allTime() {
   const acc = {};
-  SEASONS.forEach(s => {
+  seasons().forEach(s => {
     const { rows, held } = table(s);
     const over = held.length === 6 && held.every(b => finished(s, b));
     rows.forEach(r => {
@@ -240,7 +253,7 @@ function tick() {
 function home() {
   const h = heroState(), hasFile = !!BASHO_FILES[target.id], f = BASHO_FILES[target.id] || {};
   const open = state(target) === 'next';
-  const champSeason = SEASONS.find(s => { const t = table(s); return t.held.length === 6 && t.held.every(b => finished(s, b)); });
+  const champSeason = seasons().find(s => { const t = table(s); return t.held.length === 6 && t.held.every(b => finished(s, b)); });
   const champ = champSeason && table(champSeason).rows[0];
   const joined = Object.keys(f.teams || {});
   const ringText = h.count
@@ -292,7 +305,7 @@ function home() {
     <h2>Road to the sake</h2>
     <p class="lead">Six basho, points add up, and the bottle is handed over on ${fmtDay(SEASON.bashos[5].end)}.</p>
     <ol class="flags">${SEASON.bashos.map(b => {
-      const s = state(b), t = seasonNow.results, best = Object.entries(t).filter(([, e]) => e.scores[b.id] !== undefined).sort((x, y) => y[1].scores[b.id] - x[1].scores[b.id])[0];
+      const s = state(b), t = seasonNow().results, best = Object.entries(t).filter(([, e]) => e.scores[b.id] !== undefined).sort((x, y) => y[1].scores[b.id] - x[1].scores[b.id])[0];
       return `<li class="${b === target && s !== 'done' ? 'now' : s}"><span class="flag" lang="ja" aria-hidden="true">${b.kanji}</span><strong>${b.name}</strong><span>${range(b)}</span><span>${b.city}</span>${s === 'done' && best ? `<em>${esc(M[best[0]].short)} won</em>` : ''}</li>`;
     }).join('')}</ol>
     <a class="more" href="data/dagi-liga-2027.ics" download>Add all six to your calendar</a>
@@ -408,6 +421,7 @@ function rikishi(id) {
     <h2 id="sheet-title">${r.name}</h2>
     <p>${rankWords(r.rank || r.low)} ${r.side === 'E' ? 'east' : 'west'} ${r.rank ? moveHtml(r) : ''}</p>
     ${!r.rank ? '<p>Visiting from jūryō, so not on the makuuchi banzuke.</p>' : `<button class="btn main sm" data-four="${id}" aria-pressed="${mine}">${mine ? 'Remove from my four' : 'Add to my four'}</button>`}</div></div>
+  ${thisBasho(id)}
   <h3>Last six basho</h3>
   <ul class="form">${[...r.hist].reverse().map(h => {
     const n = h.w + h.l + h.a;
@@ -420,6 +434,25 @@ function rikishi(id) {
   <h3>How he wins</h3><p>${r.tech.join(', ')} in the last six basho.</p>
   ${qa ? `<details><summary>Interview</summary><dl class="qa">${QA_LABELS.map((l, k) => qa[k] && qa[k] !== '—' ? `<div><dt>${esc(l)}</dt><dd>${esc(qa[k])}</dd></div>` : '').join('')}</dl></details>` : ''}
   <div class="pn">${prev ? `<button class="btn sm" data-r="${prev.id}">← ${prev.name}</button>` : '<span></span>'}${next ? `<button class="btn sm" data-r="${next.id}">${next.name} →</button>` : ''}</div>`);
+}
+
+// The basho on now, bout by bout. A result like any other, so it follows the switch.
+function thisBasho(id) {
+  const through = Yusho.lastDay(file), name = R[id].name;
+  if (!through) return '';
+  const head = `<h3>${cur.name} ${SEASON.year}</h3>`;
+  if (shield && !seen['form' + id]) return `${head}<p>Hidden, so nothing is spoiled.</p><button class="btn sm" data-form="${id}">Show his results</button>`;
+  const rows = [];
+  for (let d = 1; d <= through; d++) {
+    const list = file.bouts[d]; if (!list) continue;
+    const b = list.find(x => x[0] === name || x[1] === name);
+    if (!b) { if (R[id].rank) rows.push(`<li><span>Day ${d}</span><span>Absent</span><b>–</b><span></span></li>`); continue; }
+    const east = b[0] === name, won = b[3] === (east ? 'e' : 'w');
+    rows.push(`<li><span>Day ${d}</span><span>${esc(east ? b[1] : b[0])}</span><b>${b[3] ? (won ? 'Won' : 'Lost') : 'To come'}</b><span>${esc(b[4] || '')}</span></li>`);
+  }
+  if (!rows.length) return '';
+  const rec = R[id].rank ? recText(Yusho.records(file, through, NAMES)[name]) : '';
+  return `${head}${rec ? `<p><strong>${rec}</strong> after day ${through}</p>` : ''}<ul class="mlist now">${rows.join('')}</ul>`;
 }
 
 // The whole JSA portrait. Opens from the picture in the profile.
@@ -560,31 +593,34 @@ function dailyTable() {
   return `<section><h2>${cur.name}, day by day</h2><div class="scroll" tabindex="0" role="region" aria-label="Daily points"><table><thead><tr><th>#</th><th class="l">Manager</th><th>Total</th>${Array.from({ length: n }, (_, i) => `<th>${i + 1}</th>`).join('')}</tr></thead><tbody>${rows.map(r => `<tr><td>${placeIn(rows, r.total, x => x.total)}</td><th class="l" scope="row">${mBtn(r)}</th><td><b>${r.total}</b></td>${Array.from({ length: n }, (_, i) => `<td>${r.d[i] === undefined ? '–' : r.d[i]}</td>`).join('')}</tr>`).join('')}</tbody></table></div></section>`;
 }
 function league() {
-  const started = Object.keys(seasonNow.results).length > 0;
+  const all = seasons(), started = Object.keys(all[0].results).length > 0;
   if (seg === null) seg = String(SEASON.year);
-  const segs = [...SEASONS.map(s => String(s.year)), 'all'];
+  const segs = [...all.map(s => String(s.year)), 'all'];
   let body;
   if (seg === 'all') {
     const rows = allTime();
     body = `<section>${flagsChart(rows)}<div class="scroll" tabindex="0" role="region" aria-label="All-time table"><table><thead><tr><th>#</th><th class="l">Manager</th><th>Points</th><th>Basho</th><th>Avg</th><th>Best</th><th>Basho titles</th><th>Sake</th></tr></thead><tbody>${rows.map(r => `<tr><td>${r.place}</td><th class="l" scope="row">${mBtn(r)}</th><td><b>${r.total}</b></td><td>${r.played}</td><td>${r.avg.toFixed(1)}</td><td>${r.best}</td><td>${r.titles || '–'}</td><td>${r.sake || '–'}</td></tr>`).join('')}</tbody></table></div><p class="cap">Every point since the league began in January 2026. Shared basho wins count for both.</p></section>`;
+  } else if (seg === String(SEASON.year) && !started && leagueHidden()) {
+    body = '';
   } else if (seg === String(SEASON.year) && !started) {
     const joined = Object.entries(file.teams), ids = joined.map(j => j[0]);
     const t26 = table(PAST_SEASONS[0]).rows.filter(r => !ids.includes(r.id));
     body = `<div class="empty-box"><h2>Everyone is on zero</h2><p>The table starts moving on day 1, ${fmtDay(cur.start)}.</p><a class="btn main" href="${esc(file.joinUrl)}" target="_blank" rel="noopener">Join on Fantasizr</a></div>
     <section><h2>On board</h2><ul class="list">${joined.map(([m, team]) => `<li><button class="row" data-m="${m}"><span class="who"><strong>${esc(M[m].name)}</strong><span>${esc(team)}</span></span></button></li>`).join('')}</ul></section>
-    ${t26.length ? `<section><h2>Played last year, not in yet</h2><p class="lead">Tap a name for their ${PAST_SEASONS[0].year} record. This list is updated by hand, so it can lag behind Fantasizr.</p><div class="chips">${t26.map(r => `<button class="chip" data-m="${r.id}">${esc(r.m.short)}</button>`).join('')}</div></section>` : ''}`;
+    ${t26.length ? `<section><h2>Played last year, not in yet</h2><p class="lead">Tap a name for their ${PAST_SEASONS[0].year} record. New teams show up here after the next check of Fantasizr.</p><div class="chips">${t26.map(r => `<button class="chip" data-m="${r.id}">${esc(r.m.short)}</button>`).join('')}</div></section>` : ''}`;
   } else {
-    const s = SEASONS.find(x => String(x.year) === seg);
-    body = (s === seasonNow ? dailyTable() : '') + seasonView(s);
+    const s = all.find(x => String(x.year) === seg);
+    body = (s === all[0] && !leagueHidden() ? dailyTable() : '') + seasonView(s);
   }
-  return `<div class="wrap page"><h1>League</h1><div class="seg" role="group" aria-label="Season">${segs.map(s => `<button data-seg="${s}" aria-pressed="${s === seg}">${s === 'all' ? 'All time' : s}</button>`).join('')}</div>${body}</div>`;
+  return `<div class="wrap page"><h1>League</h1><div class="seg" role="group" aria-label="Season">${segs.map(s => `<button data-seg="${s}" aria-pressed="${s === seg}">${s === 'all' ? 'All time' : s}</button>`).join('')}</div>${seg === String(SEASON.year) || seg === 'all' ? leagueNote() : ''}${body}</div>`;
 }
 function manager(id) {
   const m = M[id];
-  const parts = SEASONS.map(s => { const t = table(s), r = t.rows.find(x => x.id === id); return r ? { s, t, r } : null; }).filter(Boolean);
+  const parts = seasons().map(s => { const t = table(s), r = t.rows.find(x => x.id === id); return r ? { s, t, r } : null; }).filter(Boolean);
   const a = allTime().find(x => x.id === id);
   openSheet(`<h2 id="sheet-title">${esc(m.name)}</h2>${a ? `<dl class="facts big"><div><dt>Points</dt><dd>${a.total}</dd></div><div><dt>Basho played</dt><dd>${a.played}</dd></div><div><dt>Average</dt><dd>${a.avg.toFixed(1)}</dd></div><div><dt>Best basho</dt><dd>${a.best}</dd></div></dl>` : ''}
   ${file.teams[id] ? `<h3>${cur.name} ${SEASON.year}</h3><p>${esc(file.teams[id])}</p>` : ''}
+  ${leagueHidden() ? `<p>${cur.name} points are hidden. <button class="btn sm" data-act="reveal-league" data-back="${id}">Show the points</button></p>` : ''}
   ${parts.map(({ s, t, r }) => `<h3>${s.year}: ${ordinal(r.place)} of ${t.rows.length}</h3><ul class="mlist">${t.held.map(b => `<li><span>${bLabel(b)}</span><span>${r.scores[b] === undefined ? 'Did not play' : esc(r.teams[b] || '')}</span><b>${r.scores[b] === undefined ? '–' : r.scores[b]}</b><span>${r.places[b] ? ordinal(r.places[b]) : ''}</span></li>`).join('')}</ul>`).join('')}`);
 }
 
@@ -640,6 +676,7 @@ document.addEventListener('click', e => {
   const b = e.target.closest('button'); if (!b) return;
   const d = b.dataset;
   if (d.photo) photo(d.photo);
+  else if (d.form) { seen['form' + d.form] = true; const y = sheet.scrollTop; rikishi(d.form); sheet.scrollTop = y; }
   else if (d.r) rikishi(d.r);
   else if (d.m) manager(d.m);
   else if (d.four) { if (toggleFour(d.four)) { rikishi(d.four); $('[data-four]', sheet).focus(); refreshBody(); } }
@@ -660,6 +697,7 @@ document.addEventListener('click', e => {
   else if (d.act === 'take-shared') { four = shared; shared = null; saveFour(); render(true); }
   else if (d.act === 'drop-shared') { shared = null; render(true); }
   else if (d.act === 'reveal-rec') { seen['rec' + day] = true; render(true); }
+  else if (d.act === 'reveal-league') { seen.league = true; render(true); if (d.back) manager(d.back); }
   else if (d.act === 'reveal') { seen[day] = true; render(true); }
   else if (d.act === 'reveal-race') { seen['race' + Yusho.lastDay(file)] = true; render(true); }
 });
@@ -669,26 +707,32 @@ document.addEventListener('input', e => {
   if (e.target.id === 'shield') { shield = e.target.checked; seen = {}; store.set('spoilers', shield ? null : outNow()); render(true); $('#shield').focus(); }
 });
 /* ---------- results that arrive while the page is open ---------- */
-async function refresh() {
-  let live;
-  try {
-    const res = await fetch(LIVE_URL, { cache: 'no-cache' });
-    if (!res.ok) return;
-    live = await res.json();
-  } catch (e) { return; }   // offline: keep what we have
-  const fresh = Live.merge(base, live);
-  if (JSON.stringify(fresh) === JSON.stringify(file)) return;
+async function refresh(ids = [cur.id]) {
   const before = outNow();
-  file = fresh;
-  store.set('live.' + SEASON.year + cur.id, live);
-  if (outNow() !== before) { shield = shieldNow(); seen = {}; }
+  let changed = false;
+  await Promise.all(ids.map(async id => {
+    try {
+      const res = await fetch(`data/live/${SEASON.year}-${id}.json`, { cache: 'no-cache' });
+      if (!res.ok) return;
+      const live = await res.json(), was = JSON.stringify(BASHO_FILES[id]);
+      applyLive(id, live);
+      store.set('live.' + SEASON.year + id, live);
+      if (JSON.stringify(BASHO_FILES[id]) !== was) changed = true;
+    } catch (e) { /* offline: keep what we have */ }
+  }));
+  if (!changed) return;
+  file = BASHO_FILES[cur.id];
+  if (outNow() !== before) {
+    shield = shieldNow(); seen = {};
+    if (sheet.open && shield) sheet.close();   // an open profile would still show what was revealed before
+  }
   const { page } = route(), y = scrollY;
-  if (page === 'home' || page === 'bouts') { render(true); scrollTo(0, y); }
+  if (page !== 'banzuke' && page !== 'more') { render(true); scrollTo(0, y); }
 }
 const resultsDue = () => { const d = bashoDay(cur); return d >= -2 && d <= 16; };
 setInterval(() => { if (!document.hidden && resultsDue()) refresh(); }, 600000);
 document.addEventListener('visibilitychange', () => { if (!document.hidden && resultsDue()) refresh(); });
 setInterval(tick, 15000);
 render();
-refresh();
+refresh(withFile.filter(b => state(b) !== 'next' || b === cur).map(b => b.id));
 })();

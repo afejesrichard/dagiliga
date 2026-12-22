@@ -247,6 +247,7 @@ input[type=search], select { font: inherit; color: inherit; background: var(--ca
 .sheet details { margin-top: 20px; } summary { cursor: pointer; font-weight: 700; min-height: 32px; }
 .pn { display: flex; justify-content: space-between; gap: 10px; margin-top: 26px; }
 .mlist li { display: grid; grid-template-columns: 64px 1fr auto 36px; gap: 10px; padding: 9px 0; border-top: 1px solid var(--line); font-size: 15px; }
+.mlist.now li { grid-template-columns: 64px 1fr 44px 92px; }
 .mlist span { overflow-wrap: anywhere; min-width: 0; } .mlist span:first-child { font-weight: 600; } .mlist span:nth-child(2), .mlist span:last-child { color: var(--soft); }
 
 .face { position: relative; border-radius: 50%; flex: none; }

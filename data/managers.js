@@ -1,4 +1,5 @@
 // Everyone who has ever fielded a team. `id` is the key used in the season and basho files.
+// `fantasizr` is the display name there, if it is not the same as `name`: that is how points find their manager.
 const MANAGERS = [
   {id: "marton", name: "Márton Váradi", short: "Márton", color: "#e94560"},
   {id: "csilla", name: "Csilla Virág", short: "Csilla", color: "#ff6b6b"},
@@ -8,7 +9,7 @@ const MANAGERS = [
   {id: "mark", name: "Márk Vrabély", short: "Márk", color: "#f8961e"},
   {id: "matyas", name: "Mátyás Fazakas", short: "Mátyás", color: "#4ecdc4"},
   {id: "dorka", name: "Dorka FJ", short: "Dorka", color: "#9b5de5"},
-  {id: "dj", name: "DJ_Pongo_Pongo", short: "DJ_Pongo", color: "#43aa8b"},
+  {id: "dj", name: "DJ_Pongo_Pongo", fantasizr: "rhjakab", short: "DJ_Pongo", color: "#43aa8b"},
   {id: "radish", name: "Radish Master 888", short: "Radish", color: "#90be6d"},
   {id: "riki", name: "Riki San", short: "Riki San", color: "#e07a5f"},
 ];

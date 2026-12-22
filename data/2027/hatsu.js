@@ -56,10 +56,9 @@ BASHO_FILES.hatsu = {
     { id: 3939, title: 'Kitanowaka is now Kitanofuji', text: 'Same wrestler, new ring name. He moves up from M15 to M12.' },
   ],
 
-  // Teams seen on Fantasizr: manager id -> team name. New people go into data/managers.js first.
-  teams: {
-    ricsi: 'Tokazachi Kövér Sportegyesület (TKSE)',
-  },
+  // Teams, points and line-ups come from Fantasizr by themselves. Fill these in only to correct a manager:
+  // what is here replaces everything automatic for that manager. Teams: manager id -> team name.
+  teams: {},
   // Fantasy points per day, Day 1 first: ricsi: [6, 4, 2]
   daily: {},
   // Line-ups shown on the bout cards. A day inherits the last one entered before it:

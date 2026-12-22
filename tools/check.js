@@ -34,10 +34,10 @@ for (const [id, base] of Object.entries(D.BASHO_FILES)) {
       if (!['e', 'w', '', undefined].includes(win)) bad(`day ${d}: winner "${win}" for ${e} v ${w}`);
     });
   }
-  for (const k of ['teams', 'daily', 'lineups']) Object.keys(b[k]).forEach(m => { if (!managers.has(m)) bad(`${k}: unknown manager "${m}"`); });
+  for (const k of ['teams', 'daily', 'lineups']) Object.keys(b[k]).forEach(m => { if (!managers.has(m) && !b.managers[m]) bad(`${k}: unknown manager "${m}"`); });
   for (const [m, days] of Object.entries(b.lineups)) for (const [d, four] of Object.entries(days)) {
-    if (new Set(four).size !== 4) bad(`${m}, day ${d}: ${four.length} picks`);
-    four.forEach(n => { if (!names.has(n)) bad(`${m}, day ${d}: "${n}" is not on the banzuke`); });
+    if (base.lineups[m] ? new Set(four).size !== 4 : new Set(four).size !== four.length || four.length > 4) bad(`${m}, day ${d}: ${four.length} picks`);
+    four.forEach(n => { if (!names.has(n) && (base.lineups[m] || !visitors.has(n))) bad(`${m}, day ${d}: "${n}" is not on the banzuke`); });
   }
 }
 console.log(problems.length ? problems.join('\n') : 'All good.');

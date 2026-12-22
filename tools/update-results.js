@@ -1,11 +1,13 @@
-// Fetches new bouts and results into data/live/<year>-<basho>.json. Runs by itself during a basho,
-// see .github/workflows/results.yml. From 12:00 in Budapest it asks once an hour until the day's results
-// and the next day's bouts are both in, then not again until tomorrow.
+// Fetches new bouts, results and Fantasizr points into data/live/<year>-<basho>.json. Runs by itself during a basho,
+// see .github/workflows/results.yml. From 12:00 in Budapest it asks once an hour until the day's results,
+// the next day's bouts and the day's points are all in, then not again until tomorrow.
+// Between the banzuke and the first day it only looks at noon who has joined the league.
 // By hand, at any hour: node tools/update-results.js --now
-// Source: sumo-api.com
+// Sources: sumo-api.com for the bouts, fantasizr.com for the league
 const fs = require('fs'), path = require('path');
 const root = path.join(__dirname, '..');
 const Yusho = require('../assets/yusho.js');
+const Fantasizr = require('./fantasizr.js');
 const API = 'https://www.sumo-api.com/api';
 const DAY = 864e5;
 
@@ -14,8 +16,8 @@ const samePair = (a, b) => a[0] === b[0] && a[1] === b[1];
 
 function loadData() {
   const files = fs.readdirSync(path.join(root, 'data/2027')).map(f => 'data/2027/' + f);
-  return new Function(['data/rikishi.js', 'data/season-2027.js', ...files].map(f => fs.readFileSync(path.join(root, f), 'utf8')).join('\n')
-    + '\nreturn { RIKISHI_RAW, SEASON, BASHO_FILES };')();
+  return new Function(['data/rikishi.js', 'data/managers.js', 'data/season-2027.js', ...files].map(f => fs.readFileSync(path.join(root, f), 'utf8')).join('\n')
+    + '\nreturn { RIKISHI_RAW, MANAGERS, SEASON, BASHO_FILES };')();
 }
 async function getJson(url) {
   for (let i = 1; ; i++) {
@@ -35,7 +37,7 @@ const shortRank = r => { const [d, n] = String(r || '').split(' '); return ({ Ju
 
 // Returns the new contents of the live file. `get` is passed in so it can be tested without the network.
 async function update({ bashoId, day, names, idToName, live, get, log = console.log }) {
-  const next = { bouts: { ...live.bouts }, visitors: { ...live.visitors }, playoff: live.playoff || null, final: !!live.final };
+  const next = { ...live, bouts: { ...live.bouts }, visitors: { ...live.visitors }, playoff: live.playoff || null, final: !!live.final };
   const known = {};
   let everyone = null;
   // `names` are makuuchi and juryo. The API's ring name is normally ours too. If not (a new name, another spelling),
@@ -101,26 +103,36 @@ async function update({ bashoId, day, names, idToName, live, get, log = console.
 }
 
 // Nothing left to ask for today: the day's results are in, and so are tomorrow's bouts.
-const doneFor = (day, live) => {
+const boutsDone = (day, live) => {
   if (day >= 15) return !!live.final;
   return (day < 1 || complete(live.bouts[day])) && (live.bouts[Math.max(1, day + 1)] || []).length > 0;
 };
 
+// The points too. After the last day the league is read once more, for the special prizes.
+const pointsDone = (day, live) => day < 1 || (day > 15 ? !!(live.fantasy || {}).closed : ((live.fantasy || {}).scored || 0) >= day);
+
 // One bout per line, so a commit shows exactly which results came in.
+// And one manager per line.
+const fantasy = f => !f ? 'null' : `{\n${Object.entries(f).map(([k, v]) => `  "${k}": ` + (v && typeof v === 'object' && Object.keys(v).length
+  ? `{\n${Object.entries(v).map(([m, x]) => `    ${JSON.stringify(m)}: ${JSON.stringify(x)}`).join(',\n')}\n  }` : JSON.stringify(v))).join(',\n')}\n}`;
 function format(live) {
   const days = Object.keys(live.bouts).map(Number).sort((a, b) => a - b);
-  return `{\n"bouts": {${days.map(d => `\n"${d}": [\n${live.bouts[d].map(b => '  ' + JSON.stringify(b)).join(',\n')}\n]`).join(',')}${days.length ? '\n' : ''}},\n"visitors": ${JSON.stringify(live.visitors)},\n"playoff": ${JSON.stringify(live.playoff)},\n"final": ${!!live.final}\n}\n`;
+  return `{\n"bouts": {${days.map(d => `\n"${d}": [\n${live.bouts[d].map(b => '  ' + JSON.stringify(b)).join(',\n')}\n]`).join(',')}${days.length ? '\n' : ''}},\n"visitors": ${JSON.stringify(live.visitors)},\n"playoff": ${JSON.stringify(live.playoff)},\n"final": ${!!live.final},\n"fantasy": ${fantasy(live.fantasy)}\n}\n`;
 }
 
 async function main(now) {
-  const { RIKISHI_RAW, SEASON, BASHO_FILES } = loadData();
+  const { RIKISHI_RAW, MANAGERS, SEASON, BASHO_FILES } = loadData();
   // At noon in Budapest the day's bouts are over in Japan, and both places have the same date.
   const [date, hour] = new Date(Date.now()).toLocaleString('sv-SE', { timeZone: 'Europe/Budapest' }).split(' ');
   const dayOf = b => Math.round((new Date(date) - new Date(b.start)) / DAY) + 1;
-  // Days 1 and 2 are drawn two days before the start, which is day -1. One day extra at the end for a late playoff.
-  const b = SEASON.bashos.find(x => dayOf(x) >= -1 && dayOf(x) <= 16);
+  // One day extra at the end, for a late playoff and the special prizes.
+  const b = SEASON.bashos.find(x => date >= x.banzuke && dayOf(x) <= 16);
   if (!b) return console.log('No basho on.');
-  if (!BASHO_FILES[b.id]) throw new Error(`${b.name} is on, but data/${SEASON.year}/${b.id}.js does not exist`);
+  const day = dayOf(b);
+  if (!BASHO_FILES[b.id]) {
+    if (day < -1) return console.log(`No data/${SEASON.year}/${b.id}.js yet.`);
+    throw new Error(`${b.name} is on, but data/${SEASON.year}/${b.id}.js does not exist`);
+  }
   const idToName = Object.fromEntries(Object.entries(RIKISHI_RAW).map(([id, l]) => [id, l.split('|')[0]]));
   if (!now && parseInt(hour) < 12) return console.log('Too early.');
   const file = BASHO_FILES[b.id];
@@ -128,12 +140,31 @@ async function main(now) {
   const out = path.join(root, `data/live/${SEASON.year}-${b.id}.json`);
   const before = fs.existsSync(out) ? fs.readFileSync(out, 'utf8') : '';
   const live = before ? JSON.parse(before) : { bouts: {}, visitors: {}, playoff: null };
-  if (!now && doneFor(dayOf(b), live)) return console.log('Today is complete.');
-  const text = format(await update({ bashoId: b.start.slice(0, 7).replace('-', ''), day: dayOf(b), names, idToName, live, get: getJson }));
-  if (text === before) return console.log('Nothing new.');
+  // Days 1 and 2 are drawn two days before the start, which is day -1.
+  const wantBouts = day >= -1 && (now || !boutsDone(day, live));
+  const wantPoints = now || !pointsDone(day, live) || (day < 1 && parseInt(hour) === 12);
+  if (!wantBouts && !wantPoints) return console.log('Nothing to ask for.');
+
+  // One source being down must not hold up the other.
+  let next = live, failed = null;
+  if (wantBouts) {
+    try { next = await update({ bashoId: b.start.slice(0, 7).replace('-', ''), day, names, idToName, live, get: getJson }); }
+    catch (e) { failed = e; }
+  }
+  const league = Fantasizr.leagueId(file.leagueUrl);
+  if (wantPoints && league) {
+    try { next = { ...next, fantasy: await Fantasizr.sync({ league, day, managers: MANAGERS, names, bouts: { ...next.bouts, ...file.bouts }, old: next.fantasy || {}, get: getJson }) }; }
+    catch (e) { console.log(`::warning::Fantasizr: ${e.message}`); }
+  }
+  if (failed) console.log(`::warning::Bouts: ${failed.message}`);
+  const text = format(next);
+  if (text === before) {
+    if (failed) throw failed;   // a red run, so GitHub sends a mail
+    return console.log('Nothing new.');
+  }
   fs.mkdirSync(path.dirname(out), { recursive: true });
   fs.writeFileSync(out, text);
   console.log(`Updated ${path.relative(root, out)}`);
 }
-module.exports = { update, format, doneFor };
+module.exports = { update, format };
 if (require.main === module) main(process.argv.includes('--now')).catch(e => { console.error(`::error::${e.message}`); process.exit(1); });
