@@ -136,6 +136,10 @@ table, .val, .form b, .tnum { font-variant-numeric: tabular-nums; }
 .story > span { color: var(--soft); display: block; }
 .news time { display: block; margin-top: 2px; font-size: 14px; color: var(--soft); }
 .prose { display: grid; gap: 12px; margin: 14px 0 20px; }
+.term { display: inline; font: inherit; color: inherit; text-align: inherit; text-decoration: underline dotted; text-decoration-color: var(--accent); text-decoration-thickness: 2px; text-underline-offset: 4px; cursor: help; }
+.tip { position: fixed; z-index: 5; width: max-content; max-width: min(300px, calc(100vw - 24px)); background: var(--ink); color: var(--bg); padding: 12px 14px; border-radius: 12px; font-size: 15px; line-height: 1.45; box-shadow: 0 6px 24px #0006; }
+.words { margin-top: 10px; } .words summary { cursor: pointer; font-weight: 700; padding: 10px 0; color: var(--accent); }
+.words dl > div { padding: 11px 0; border-top: 1px solid var(--line); } .words dt { font-weight: 700; } .words dd { margin: 0; color: var(--soft); }
 .sheet .btn .av { margin: -6px 10px -6px -8px; }
 .more { display: inline-flex; align-items: center; min-height: 44px; margin-top: 10px; font-weight: 700; }
 .flags { margin-top: 18px; display: grid; grid-template-columns: repeat(3, 1fr); gap: 22px 12px; }

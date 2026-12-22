@@ -1,6 +1,7 @@
 // The news on the front page. Sorted by date: the newest five show there, and all of them under "See all news".
 // Tapping the text opens the longer story, tapping the photo opens the rikishi.
 // text: one or two short sentences for the list. more: two or three paragraphs for the pop-up.
+// Difficult sumo words there are explained by data/glossary.js. Add new ones to it.
 // id: the rikishi, who needs a profile in data/rikishi.js. src: where it was read, linked from the pop-up.
 // Anything that gives away a result, a record or a withdrawal from the basho that is on needs `after`, so nobody is spoiled:
 // after: ['hatsu', 8] shows it only to visitors who have watched up to and including day 8 of Hatsu.
