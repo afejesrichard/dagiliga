@@ -271,7 +271,12 @@ function tick() {
   if (state(target) !== 'next') location.reload();
 }
 
+// News that gives away something from the basho on show waits until this visitor has watched that far.
+const newsNow = () => NEWS.filter(n => R[n.id] && !(n.after && n.after[0] === cur.id && watchedTo() < n.after[1]))
+  .sort((a, b) => a.date < b.date ? 1 : a.date > b.date ? -1 : 0).slice(0, 8);
+
 function home() {
+  const news = newsNow();
   const h = heroState(), hasFile = !!BASHO_FILES[target.id], f = BASHO_FILES[target.id] || {};
   const open = state(target) === 'next';
   const champSeason = seasons().find(s => { const t = table(s); return t.held.length === 6 && t.held.every(b => finished(s, b)); });
@@ -315,10 +320,10 @@ function home() {
     </ol>
   </section>` : ''}
 
-  ${(f.headlines || []).length ? `
+  ${news.length ? `
   <section>
-    <h2>New on the banzuke</h2>
-    <ul class="news">${f.headlines.map(n => `<li><button data-r="${n.id}">${avatar(R[n.id], 'lg')}<span><strong>${esc(n.title)}</strong><span>${esc(n.text)}</span></span></button></li>`).join('')}</ul>
+    <h2>Latest news</h2>
+    <ul class="news">${news.map(n => `<li><button data-r="${n.id}">${avatar(R[n.id], 'lg')}<span><strong>${esc(n.title)}</strong><span>${esc(n.text)}</span><time datetime="${n.date}">${fmtDay(n.date)}</time></span></button></li>`).join('')}</ul>
     <a class="more" href="#banzuke">See all ${banz.length} rikishi</a>
   </section>` : ''}
 

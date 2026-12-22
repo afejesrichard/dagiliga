@@ -7,6 +7,7 @@ The page at [dagiliga.site](https://dagiliga.site), served from `main` by GitHub
 | `index.html`, `assets/` | The page itself. Normally no need to touch these during a season |
 | `data/2027/<basho>.js` | One file per basho: banzuke, league links, teams, bouts, points, line-ups |
 | `data/live/` | Bouts, results and points that arrive by themselves. Written by a workflow, do not edit |
+| `data/news.js` | The news on the front page, newest eight shown. Spoilers from the basho that is on need `after`, see the top of the file |
 | `data/season-2027.js` | The six basho with dates and venues |
 | `data/rikishi.js`, `data/rikishi-qa.js` | Profiles from sumo.or.jp, and translated interviews |
 | `data/managers.js` | Everyone in the league, and results of finished seasons |
@@ -42,7 +43,7 @@ first unwatched one. New results are never shown by themselves. The marks are ke
 ## New basho
 
 1. Copy the last basho file, and add a `<script>` line for it in `index.html`.
-2. Enter the new banzuke and jūryō list (`node tools/fetch-profiles.js banzuke` prints both), the new Fantasizr links and a few headlines, and empty the rest.
+2. Enter the new banzuke and jūryō list (`node tools/fetch-profiles.js banzuke` prints both) and the new Fantasizr links, and empty the rest. Banzuke stories go into `data/news.js`.
 3. Update `data/rikishi.js` from the JSA profiles, jūryō included, since visitors come from there
    (`node tools/fetch-profiles.js <ids>` prints the lines, and the interviews in Japanese): `RIKISHI_BASHOS`, each `last six bashos` field, and career records.
    A ring name change needs the new name there.
