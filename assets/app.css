@@ -148,6 +148,7 @@ table, .val, .form b, .tnum { font-variant-numeric: tabular-nums; }
 @media (min-width: 720px) {
   .steps { grid-template-columns: repeat(3, 1fr); }
   .news { grid-template-columns: 1fr 1fr; column-gap: 32px; }
+  [data-page=home] .news li:nth-child(5) { display: none; }   /* two columns: four stories fill them evenly */
   .flags { grid-template-columns: repeat(6, 1fr); } .flag { height: 130px; font-size: 48px; }
   .champ { grid-template-columns: 1fr auto; align-items: center; padding: 28px 32px; }
 }

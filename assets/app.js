@@ -273,7 +273,12 @@ function tick() {
 
 // News that gives away something from the basho on show waits until this visitor has watched that far.
 const newsNow = () => NEWS.filter(n => R[n.id] && !(n.after && n.after[0] === cur.id && watchedTo() < n.after[1]))
-  .sort((a, b) => a.date < b.date ? 1 : a.date > b.date ? -1 : 0).slice(0, 8);
+  .sort((a, b) => a.date < b.date ? 1 : a.date > b.date ? -1 : 0);
+const newsList = list => `<ul class="news">${list.map(n => `<li><button data-r="${n.id}">${avatar(R[n.id], 'lg')}<span><strong>${esc(n.title)}</strong><span>${esc(n.text)}</span><time datetime="${n.date}">${fmtDay(n.date)}</time></span></button></li>`).join('')}</ul>`;
+const HOME_NEWS = 5;   // the front page stays short, everything else is on #news
+function newsPage() {
+  return `<div class="wrap page"><a class="more" href="#home">← Home</a><h1>News</h1>${newsList(newsNow())}</div>`;
+}
 
 function home() {
   const news = newsNow();
@@ -323,8 +328,8 @@ function home() {
   ${news.length ? `
   <section>
     <h2>Latest news</h2>
-    <ul class="news">${news.map(n => `<li><button data-r="${n.id}">${avatar(R[n.id], 'lg')}<span><strong>${esc(n.title)}</strong><span>${esc(n.text)}</span><time datetime="${n.date}">${fmtDay(n.date)}</time></span></button></li>`).join('')}</ul>
-    <a class="more" href="#banzuke">See all ${banz.length} rikishi</a>
+    ${newsList(news.slice(0, HOME_NEWS))}
+    ${news.length > HOME_NEWS ? '<a class="more" href="#news">See all news</a>' : ''}
   </section>` : ''}
 
   <section>
@@ -681,8 +686,8 @@ function more() {
 }
 
 /* ---------- routing and events ---------- */
-const PAGES = { home, banzuke, bouts, league, more };
-const TITLES = { home: 'Dagi Liga 2027', banzuke: 'Banzuke', bouts: 'Bouts', league: 'League', more: 'More' };
+const PAGES = { home, banzuke, bouts, league, more, news: newsPage };
+const TITLES = { home: 'Dagi Liga 2027', banzuke: 'Banzuke', bouts: 'Bouts', league: 'League', more: 'More', news: 'News' };
 function route() { const [p, arg] = location.hash.slice(1).split('/'); return { page: PAGES[p] ? p : 'home', arg }; }
 function render(keep) {
   const { page, arg } = route();

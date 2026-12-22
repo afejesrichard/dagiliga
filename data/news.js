@@ -1,4 +1,5 @@
-// The news on the front page. The newest eight show, sorted by date; tapping one opens the rikishi.
+// The news on the front page. Sorted by date: the newest five show there, and all of them under "See all news".
+// Tapping one opens the rikishi.
 // id: the rikishi, who needs a profile in data/rikishi.js. src: where it was read, for checking later. It is not shown.
 // Anything that gives away a result, a record or a withdrawal from the basho that is on needs `after`, so nobody is spoiled:
 // after: ['hatsu', 8] shows it only to visitors who have watched up to and including day 8 of Hatsu.
@@ -11,6 +12,8 @@ const NEWS = [
     src: 'https://sumostats.com/news/stories/bcc0f5df-070a-49c5-9a6e-70b1817979b0' },
   { date: '2026-12-21', id: 3761, title: 'Wakatakakage is back in makuuchi', text: 'Emergency surgery on his left leg cost him two basho. He won the jūryō title 14-1 and returns at M13.',
     src: 'https://sumostats.com/news/stories/ea0a7510-2e25-4c8c-a273-f1e97c1f6d13' },
+  { date: '2026-12-21', id: 3371, title: 'Wakamotoharu returns to komusubi', text: 'He went 13-2 in Kyūshū and only lost the yūshō in a playoff with Onosato.',
+    src: 'https://sumo.or.jp/EnHonbashoBanzuke/index/' },
   { date: '2026-12-21', id: 3939, title: 'Kitanowaka is now Kitanofuji', text: 'Same wrestler, new ring name. He moves up from M15 to M12.',
     src: 'https://sumostats.com/news/stories/be703f39-5bc7-42a1-805f-5579a065184e' },
   { date: '2026-12-16', id: 3842, title: 'Hoshoryu wants his first yūshō as yokozuna', text: 'Eleven basho at the rank without one so far. He says the knee he had surgery on in July no longer hurts.',
