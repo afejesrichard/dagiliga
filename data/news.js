@@ -6,10 +6,10 @@
 // Anything that gives away a result, a record or a withdrawal from the basho that is on needs `after`, so nobody is spoiled:
 // after: ['hatsu', 8] shows it only to visitors who have watched up to and including day 8 of Hatsu.
 const NEWS = [
-  { date: '2026-12-25', id: 3842, title: 'Hoshoryu goes 15-0 in training', text: 'First practice bouts since the tour, and not one loss. He is still waiting for his first yūshō as yokozuna.',
+  { date: '2026-12-25', id: 3842, title: 'Hoshoryu goes 15-0 in training', text: 'Back to practice bouts after the tour, and not one loss. He is still waiting for his first yūshō as yokozuna.',
     src: 'https://sumostats.com/news/stories/6e449be8-4a0d-4f1a-9991-6bf2b83e3e72',
     more: [
-      "Hoshoryu beat stablemates fifteen times in a row on Christmas Day, staying low and pushing them upright with thrusts to the throat. Two days earlier he had stayed in bed with a fever after a flu vaccine.",
+      "Hoshoryu beat stablemates fifteen times in a row on Christmas Day, staying low and pushing them upright with thrusts to the throat. Two days earlier he had to skip practice with a fever after a flu vaccine.",
       "He had surgery on his right knee in late July and came back in Kyūshū with a 9-6. He says the knee no longer hurts.",
       "Eleven basho as yokozuna without a yūshō equals the longest wait since 1958. After the new year he plans to train at other stables too.",
     ] },
