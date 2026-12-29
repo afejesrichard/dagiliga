@@ -6,6 +6,27 @@
 // Anything that gives away a result, a record or a withdrawal from the basho that is on needs `after`, so nobody is spoiled:
 // after: ['hatsu', 8] shows it only to visitors who have watched up to and including day 8 of Hatsu.
 const NEWS = [
+  { date: '2026-12-29', id: 4191, title: 'Fujinokawa shows his little brother who is boss', text: 'Oikari starts in jūryō in January. In practice he won one of eight bouts against his big brother.',
+    src: 'https://sumostats.com/news/stories/b0f0fe99-5b66-4c23-8106-fc82519f317c',
+    more: [
+      "Fujinokawa is 21, Oikari 19, and they train at the same stable, Isenoumi. On 29 December Fujinokawa won 12 of his 13 practice bouts, most of them against his brother. Oikari said his body is moving, but he just cannot win.",
+      "Oikari wants to be in makuuchi within a year, faster than the four basho his brother needed from jūryō. About 300 guests came to his promotion party in Kyoto two days earlier.",
+      "Fujinokawa won three special prizes in 2026. His goal for 2027 is to stay among the san'yaku.",
+    ] },
+  { date: '2026-12-28', id: 3622, title: 'Kirishima is the best rikishi of 2026', text: 'Nobody won more bouts this year: 65. In 2027 he wants three yūshō and the rank of yokozuna.',
+    src: 'https://sumostats.com/news/stories/d54744df-9bd8-4f4d-86ad-e278980d67a1',
+    more: [
+      "The sports paper Hochi gives the award every year, and the jury chose Kirishima by four votes to one. He also won it in 2023, and no other active wrestler has it twice.",
+      "He won the yūshō in March, got his ōzeki rank back with it, and had a winning record in all six basho. He is still not satisfied: he says he had chances to win two or three, and only won once.",
+      "He is also getting ready for a party. His wedding celebration with his wife Horan is in Tokyo on 14 February.",
+    ] },
+  { date: '2026-12-26', id: 3803, title: 'Enho lied to the nurses to save his career', text: 'Doctors wanted to operate on his injured spine, which would have ended it. In January he is at J3.',
+    src: 'https://sumostats.com/news/stories/8430ac7b-2e78-4a73-87cc-8e80997bde79',
+    more: [
+      "Enho told the story on a YouTube show this week. In May 2023 he lost the feeling below his neck after a bout and was taken to hospital with a spinal cord injury. The operation the doctors advised would have meant the end of sumo for him.",
+      "He refused, and admits he told the nurses he was doing better than he was. He started practice again that December, missed seven basho in a row, and came back in July 2024 in the lowest division.",
+      "He lost that first bout, but heard the crowd cheer his name and thought: this is where I belong. In Kyūshū he went 11-4 in jūryō. At 106 kg he is the lightest in the top two divisions.",
+    ] },
   { date: '2026-12-25', id: 3842, title: 'Hoshoryu goes 15-0 in training', text: 'Back to practice bouts after the tour, and not one loss. He is still waiting for his first yūshō as yokozuna.',
     src: 'https://sumostats.com/news/stories/6e449be8-4a0d-4f1a-9991-6bf2b83e3e72',
     more: [
