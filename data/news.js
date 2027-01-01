@@ -6,6 +6,26 @@
 // Anything that gives away a result, a record or a withdrawal from the basho that is on needs `after`, so nobody is spoiled:
 // after: ['hatsu', 8] shows it only to visitors who have watched up to and including day 8 of Hatsu.
 const NEWS = [
+  { date: '2026-12-31', id: 3661, title: 'Kotozakura hopes for a breakthrough year', text: 'The ōzeki ended 2026 with a 6-4 in practice, and wants a second yūshō and a higher rank.',
+    src: 'https://sumostats.com/news/stories/83bab585-e1bf-41e9-b51b-08253097a3d5',
+    more: [
+      "On New Year's Eve Kotozakura had ten practice bouts with Kotoshoho, who trains at the same stable, and won six. He worked on getting his right hand, or both, on the inside.",
+      "2026 was not his best year. He had ten wins in March, then pulled out in the middle of the May basho with a back injury and was kadoban in July. He saved his rank, and finished the year with three winning records in a row.",
+      "His only yūshō so far was in Kyūshū in 2024.",
+    ] },
+  { date: '2026-12-31', id: 3761, title: 'Wakatakakage nearly lost his leg, now he is back', text: 'Four operations, two missed basho, then a 14-1 in jūryō. He returns to makuuchi at M13.',
+    src: 'https://sumostats.com/news/stories/4ab44cbd-e6a8-4c89-84fe-2e7f0a16ca84',
+    more: [
+      "Wakatakakage won the yūshō in May as a komusubi. Shortly before the July basho he developed compartment syndrome in his left thigh, and needed four operations to avoid an amputation.",
+      "His wife stayed with him in hospital for three weeks while he could not move. His older brother Wakamotoharu came by with food and anime merchandise to cheer him up.",
+      "In November he came back in jūryō and won the title at once. He calls it a stepping stone, and says there are still things to work on.",
+    ] },
+  { date: '2026-12-30', id: 2629, title: 'A baseball legend salutes Tamawashi', text: 'He has fought more makuuchi bouts than anyone in history. Hiromitsu Ochiai says nobody will catch up with him.',
+    src: 'https://sumostats.com/news/stories/a4882b9a-3c87-4fdb-b44f-ee67049fe674',
+    more: [
+      "Tamawashi took the all-time record in March, with his 1,471st bout in the top division. Ochiai, one of the greatest hitters in Japanese baseball, praised him for it on his YouTube channel.",
+      "Tamawashi is 42. He dropped to jūryō for a short while this summer, came back up, and won ten bouts and the fighting spirit prize in Kyūshū. In January he is at M10.",
+    ] },
   { date: '2026-12-29', id: 4191, title: 'Fujinokawa shows his little brother who is boss', text: 'Oikari starts in jūryō in January. In practice he won one of eight bouts against his big brother.',
     src: 'https://sumostats.com/news/stories/b0f0fe99-5b66-4c23-8106-fc82519f317c',
     more: [
@@ -88,13 +108,6 @@ const NEWS = [
       "Asanoyama was once an ōzeki, then fell all the way to sandanme twice, first after a suspension and then with a serious knee injury. Only Terunofuji had come back to sekiwake from that far down before.",
       "He got here with 10-5 in both September and November. He turns 33 in March, and says this is not where he is aiming, because there is a higher rank above. First he wants to hold on to his place in san'yaku.",
       "The usual guideline for ōzeki is 33 wins over three basho.",
-    ] },
-  { date: '2026-12-21', id: 3761, title: 'Wakatakakage is back in makuuchi', text: 'Emergency surgery on his left leg cost him two basho. He won the jūryō title 14-1 and returns at M13.',
-    src: 'https://sumostats.com/news/stories/ea0a7510-2e25-4c8c-a273-f1e97c1f6d13',
-    more: [
-      "Wakatakakage won the yūshō in May as a komusubi, beating Kirishima in a playoff. Shortly before the July basho he developed acute compartment syndrome in his left leg. Several operations saved the leg, and his life.",
-      "He missed two basho and dropped to jūryō. In November he won his first nine bouts there, lost only once and took the title on the last day.",
-      "The brothers nearly made it a double: Wakamotoharu lost the makuuchi playoff on the same day.",
     ] },
   { date: '2026-12-15', id: 3553, title: 'Shonannoumi is marrying into a rival family', text: "His bride is Sadanoumi's younger sister. Once they are brothers-in-law, the two can only meet in a playoff.",
     src: 'https://sumostats.com/news/stories/b4fa328d-1ee9-4a65-9c44-3d36d8d6b15c',
